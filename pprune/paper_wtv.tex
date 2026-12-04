@@ -1285,8 +1285,22 @@ as generated tokens accumulate in the cache.
 
 The enrichment advantage concentrates on short outputs and dilutes as
 generated tokens accumulate in the KV cache.
-Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} show both
-metrics across the full output-length distribution.
+Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} resolve both
+metrics into ten equal-count decile bins spanning the full range of full-model
+output lengths ($n \approx 160$ per bin), showing both 65\% and 35\% retention.
+
+The $F_{\text{out}}$ panels show
+that intelligent selection matters for short outputs but not long ones:
+SnapKV and PyramidKV lead Random eviction by 14--18 points at the shortest
+outputs (7 words: 89--92\% vs.\ 74\%), but the gap narrows to under 5 points
+beyond 100 words and to under 2 points at 441 words.  Beyond roughly 100 words,
+all methods --- including Streaming and Naive --- converge to similar
+\(F_{\text{out}}\) values, and the convergence is nearly complete at 35\%
+retention (spread of \textasciitilde3 points across all methods at 441 words,
+vs.\ 41 points at 7 words).  At long outputs the information bottleneck of
+compression itself dominates: no selection strategy can synthesize a faithful
+long-form summary from 35\% of the document's tokens, and coverage breadth
+matters as much as selection precision.  
 
 \pgfplotsset{
   outlen/.style={
@@ -1352,6 +1366,26 @@ metrics across the full output-length distribution.
 \label{fig:fout-by-length}
 \end{figure}
 
+The WTV panels show the complementary
+picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
+in full effect), while Random eviction is 3--4$\times$ worse at the same lengths
+(0.037--0.041 vs.\ 0.009--0.010 for Snap/Pyr at 7 words), narrowing to
+$\sim$1.3$\times$ beyond 300 words.  The mechanism is dilution: as generation
+proceeds, newly decoded tokens accumulate in the KV cache alongside the
+compressed prompt entries.  By step $t$, the cache holds $n_{\text{kept}}$
+prompt tokens and $t$ generated tokens; once $t \gg n_{\text{kept}}$, attention
+is dominated by the model's own prior outputs rather than the enriched prompt
+context, and the quality difference between intelligent and random prompt
+selection matters less.  Naive is nearly flat across the full length
+distribution, confirming that truncation has no enrichment benefit.  The WTV
+drop in the final bin (\textasciitilde441 words) is a task-composition effect:
+those examples are drawn almost entirely from GovReport and MultiNews, whose
+longest outputs consist of formulaic long-form prose where both models tend to
+produce similarly structured text regardless of what was compressed, yielding
+lower per-step distributional divergence than the shorter long-form outputs in
+the preceding bin.
+
+
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
@@ -1404,41 +1438,6 @@ metrics across the full output-length distribution.
 \caption{$F_{\text{WTV}}$ by full-model output length (Llama-3.1-8B, 16 tasks, $n \approx 155$/bin).}
 \label{fig:wtv-by-length}
 \end{figure}
-
-Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} resolve both
-metrics into ten equal-count decile bins spanning the full range of full-model
-output lengths ($n \approx 160$ per bin), showing both 65\% and 35\% retention.
-The $F_{\text{out}}$ panels show
-that intelligent selection matters for short outputs but not long ones:
-SnapKV and PyramidKV lead Random eviction by 14--18 points at the shortest
-outputs (7 words: 89--92\% vs.\ 74\%), but the gap narrows to under 5 points
-beyond 100 words and to under 2 points at 441 words.  Beyond roughly 100 words,
-all methods --- including Streaming and Naive --- converge to similar
-\(F_{\text{out}}\) values, and the convergence is nearly complete at 35\%
-retention (spread of \textasciitilde3 points across all methods at 441 words,
-vs.\ 41 points at 7 words).  At long outputs the information bottleneck of
-compression itself dominates: no selection strategy can synthesize a faithful
-long-form summary from 35\% of the document's tokens, and coverage breadth
-matters as much as selection precision.  
-
-The WTV panels show the complementary
-picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
-in full effect), while Random eviction is 3--4$\times$ worse at the same lengths
-(0.037--0.041 vs.\ 0.009--0.010 for Snap/Pyr at 7 words), narrowing to
-$\sim$1.3$\times$ beyond 300 words.  The mechanism is dilution: as generation
-proceeds, newly decoded tokens accumulate in the KV cache alongside the
-compressed prompt entries.  By step $t$, the cache holds $n_{\text{kept}}$
-prompt tokens and $t$ generated tokens; once $t \gg n_{\text{kept}}$, attention
-is dominated by the model's own prior outputs rather than the enriched prompt
-context, and the quality difference between intelligent and random prompt
-selection matters less.  Naive is nearly flat across the full length
-distribution, confirming that truncation has no enrichment benefit.  The WTV
-drop in the final bin (\textasciitilde441 words) is a task-composition effect:
-those examples are drawn almost entirely from GovReport and MultiNews, whose
-longest outputs consist of formulaic long-form prose where both models tend to
-produce similarly structured text regardless of what was compressed, yielding
-lower per-step distributional divergence than the shorter long-form outputs in
-the preceding bin.
 
 The practical implication is direct. Post-prefill eviction cannot reduce
 TTFT, so any \(F_{\text{out}}\) advantage of SnapKV/PyramidKV is
@@ -1709,181 +1708,6 @@ Full      &  9122 & 15918 & 12681\\
 Avg = weighted mean over all examples ($n_{\text{short}}=762$, $n_{\text{long}}=838$).
 Total time includes prefill and generation.
 \end{table}
-
-How faithfulness degrades with compression is not uniform across output types.
-Short-answer tasks (QA, classification, code retrieval) and long-form tasks
-(summarization, multi-hop reasoning) respond differently to the same compression method,
-and the direction of that difference is reversed for WTV versus \(F_{\text{out}}\).
-
-Table~\ref{tab:base-wtv-shortlong} shows the WTV short/long breakdown for the base
-model at all three retention rates.
-Short = full-model reference output $\leq$90~words ($n=1155$);
-Long = $>$90~words ($n=445$).
-
-\begin{table}[H]
-\centering
-\small
-\captionsetup{justification=centering}
-\caption{Mean \(F_{\text{WTV}}\) by output-length category (Llama-3.1-8B base)}
-\label{tab:base-wtv-shortlong}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-& \multicolumn{2}{c}{65\%} & \multicolumn{2}{c}{50\%} & \multicolumn{2}{c}{35\%}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
-Method & Short & Long & Short & Long & Short & Long\\
-\midrule
-SnapKV    & \textbf{0.011} & 0.080 & \textbf{0.019} & \textbf{0.116} & \textbf{0.030} & \textbf{0.158}\\
-PyramidKV & \textbf{0.011} & \textbf{0.061} & 0.038 & 0.129 & \textbf{0.030} & \textbf{0.158}\\
-Streaming & 0.051 & 0.171 & 0.066 & 0.205 & 0.082 & 0.239\\
-Naive     & 0.139 & 0.141 & 0.154 & 0.182 & 0.191 & 0.222\\
-\bottomrule
-\end{tabular}
-\center\smallskip
-\textbf{Bold} = best per column.
-All 16 tasks; short/long defined by full-model reference output length.
-\end{table}
-
-SnapKV and PyramidKV are the most faithful at every rate and output length.
-The short/long gap in WTV is large for all selection methods: SnapKV has WTV
-0.011 on short vs 0.080 on long at 65\% (7× ratio), consistent with enrichment quality being highest at early decode steps.
-PyramidKV leads at 65\% (long 0.061 vs SnapKV 0.080);
-SnapKV leads at 50\%, consistent with PyramidKV's pyramid budget collapsing
-toward uniform allocation as compression tightens (§5.2). Both converge at 35\%.
-Streaming WTV is roughly 3× worse on long outputs (0.171) than short (0.051)
-at 65\%, consistent with block-end enrichment contamination accumulating over
-longer generation. Naive WTV is nearly flat across short and long --- truncation
-has no enrichment benefit and its errors distribute uniformly.
-
-Table~\ref{tab:base-fout-shortlong} shows the \(F_{\text{out}}\) counterpart.
-
-\begin{table}[H]
-\centering
-\small
-\captionsetup{justification=centering}
-\caption{\(F_{\text{out}}\) by output-length category (Llama-3.1-8B base)}
-\label{tab:base-fout-shortlong}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-& \multicolumn{2}{c}{65\%} & \multicolumn{2}{c}{50\%} & \multicolumn{2}{c}{35\%}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
-Method & Short & Long & Short & Long & Short & Long\\
-\midrule
-SnapKV    & \textbf{87.7} & 54.7 & \textbf{83.1} & 47.7 & \textbf{76.3} & 42.1\\
-PyramidKV & \textbf{88.1} & \textbf{55.5} & 72.5 & 42.7 & 76.4 & 42.3\\
-Streaming & 66.7 & 47.0 & 61.7 & \textbf{42.4} & 57.1 & \textbf{38.0}\\
-Naive     & 72.8 & \textbf{57.6} & 55.6 & 42.9 & 50.0 & 38.8\\
-\bottomrule
-\end{tabular}
-\center\smallskip
-\textbf{Bold} = best per column.
-All 16 tasks; short/long defined by full-model reference output length.
-\end{table}
-
-Here the direction flips: \(F_{\text{out}}\) is \emph{higher} on short outputs for
-all selection methods (30+ point short/long gap for SnapKV/PyramidKV). Enrichment
-inflates short-answer \(F_{\text{out}}\): the high-quality compressed cache drives
-correct short answers, while the advantage fades over longer generation as
-generated tokens dilute the enrichment effect.
-Naive is the exception: its short/long \(F_{\text{out}}\) gap is small
-(15 points at 65\%, near zero at 35\%), and Naive leads long-form
-\(F_{\text{out}}\) at 65\% (57.6 vs 55.5 for the next-best).
-
-Tables~\ref{tab:instruct-wtv-shortlong} and~\ref{tab:instruct-fout-shortlong}
-give the same breakdown for the instruction-tuned model at budgets 256 and 1024.
-The instruct model produces short answers regardless of compression: uncompressed,
-it averages 3.9~words on HotpotQA and 4.5~words on NarrativeQA (vs.\ 21.9
-and 80.6 for the base model), so nearly all instruct-model outputs fall in
-the ``short'' category under any threshold. The \(F_{\text{out}}\) short/long gap
-is large for all selection methods ($\approx$36 points for SnapKV/PyramidKV
-at budget~256), driven by enrichment on single-word answers.
-WTV shows the same direction: SnapKV WTV is 3× worse on long outputs than short
-at budget~256 (0.405 vs 0.137), confirming that the metric advantage on short
-outputs reflects enrichment quality, not a structural guarantee.
-
-Table~\ref{tab:instruct-wtv-shortlong} gives the WTV breakdown by output-length category for the instruct model.
-
-\begin{table}[H]
-\centering
-\small
-\caption{Mean \(F_{\text{WTV}}\) by output-length category (Llama-3.1-8B-Instruct)}
-\label{tab:instruct-wtv-shortlong}
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 256}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Method & Short & Long & Long/Short\\
-\midrule
-SnapKV    & \textbf{0.137} & 0.405 & 3.0$\times$\\
-PyramidKV & 0.139 & \textbf{0.403} & 2.9$\times$\\
-Streaming & 0.249 & 0.455 & 1.8$\times$\\
-Naive     & 0.543 & 0.508 & 0.9$\times$\\
-\bottomrule
-\end{tabular}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 1024}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Method & Short & Long & Long/Short\\
-\midrule
-SnapKV    & \textbf{0.066} & 0.256 & 3.9$\times$\\
-PyramidKV & 0.069 & \textbf{0.251} & 3.6$\times$\\
-Streaming & 0.204 & 0.347 & 1.7$\times$\\
-Naive     & 0.412 & 0.372 & 0.9$\times$\\
-\bottomrule
-\end{tabular}
-\end{minipage}
-
-\medskip
-Long/Short = ratio of Long WTV to Short WTV; values below 1$\times$ indicate
-lower WTV (better faithfulness) on long-form outputs than on short ones.
-\end{table}
-
-Table~\ref{tab:instruct-fout-shortlong} further breaks down \(F_{\text{out}}\) by output-length category at budgets~256 and~1024 (Llama only).
-
-\begin{table}[H]
-\centering
-\small
-\caption{\(F_{\text{out}}\) by output-length category (Llama-3.1-8B-Instruct)}
-\label{tab:instruct-fout-shortlong}
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 256}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Method & Short & Long & Gap\\
-\midrule
-SnapKV    & \textbf{91.0} & \textbf{54.7} & 36.3\\
-PyramidKV & 90.5 & 53.5 & 37.1\\
-Streaming & 72.1 & 41.5 & 30.6\\
-Naive     & 23.8 & 25.8 & $-$2.0\\
-\bottomrule
-\end{tabular}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 1024}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Method & Short & Long & Gap\\
-\midrule
-SnapKV    & \textbf{95.3} & \textbf{69.7} & 25.6\\
-PyramidKV & 95.2 & 69.6 & 25.6\\
-Streaming & 75.9 & 49.4 & 26.5\\
-Naive     & 33.2 & 40.4 & $-$7.2\\
-\bottomrule
-\end{tabular}
-\end{minipage}
-
-\medskip
-Gap = Short $-$ Long.  Naive bolded to highlight the comparison point.
-\end{table}
-
-Table~\ref{tab:t4} (Instruct columns) shows macro-averaged \(F_{\text{out}}\) at absolute token budgets on both instruct models (per-task breakdown in Appendices~C3--C4).
 
 \subsection{8.3 Deployment Implications}\label{deployment-implications}
 
