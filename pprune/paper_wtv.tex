@@ -1283,94 +1283,14 @@ as generated tokens accumulate in the cache.
 \hypertarget{output-length-effects}{%
 \subsection{7.2 Output-Length Effects}\label{output-length-effects}}
 
-Table~\ref{tab:t5} compares all methods by output-length category (Llama, 65\%),
-with Naive as a reference. We set the threshold at 90 words because it
-falls in a natural gap between two output regimes in LongBench: QA,
-classification, and code-completion tasks have full-model mean outputs
-of 14--48 words ($\geq$96\% of examples fall below 90 words), while
-summarization tasks have means of 339--384 words ($\geq$86\% fall above).
-NarrativeQA, Qasper, and SAMSum straddle the boundary with means near
-80--90 words.
-\begin{table}[H]
-\centering
-\small
-\captionsetup{justification=centering}
-\caption{\(F_{\text{out}}\) (left) and \(F_{\text{WTV}}\) (right) by output-length
-category (Llama-3.1-8B, 65\%)}
-\label{tab:t5}\label{tab:t6}
-\begin{minipage}[t]{0.54\textwidth}
-\centering
-\begin{tabular}{@{}llll@{}}
-\toprule
-Method & Short \(F_{\text{out}}\) & Long \(F_{\text{out}}\) & Gap\\
-\midrule
-PyramidKV & \textbf{88.1} & 55.5 & 32.6\\
-SnapKV    & 87.7          & 54.7 & 33.0\\
-Random    & 69.0          & 45.0 & 24.0\\
-Streaming & 66.7          & 47.0 & 19.7\\
-Naive     & 72.8          & \textbf{57.6} & 15.2\\
-\bottomrule
-\end{tabular}
-\end{minipage}%
-\hfill
-\begin{minipage}[t]{0.42\textwidth}
-\centering
-\begin{tabular}{@{}lll@{}}
-\toprule
-Method & Short \(F_{\text{WTV}}\) & Long \(F_{\text{WTV}}\)\\
-\midrule
-SnapKV    & 0.011          & 0.080\\
-PyramidKV & \textbf{0.011} & \textbf{0.061}\\
-Random    & 0.040          & 0.115\\
-Streaming & 0.051          & 0.171\\
-Naive     & 0.139          & 0.141\\
-\bottomrule
-\end{tabular}
-\end{minipage}
-\par\smallskip
-Llama-3.1-8B, 65\% retention, all 16 tasks.
-Short = full-model reference output $\leq$ 90 words (n=1155);
-Long = $>$ 90 words (n=445).
-\end{table}
-
-PyramidKV and SnapKV show nearly identical short-to-long drops
-(\textasciitilde33 points), significantly larger than Random's (24.0), Naive's (15.2), and
-Streaming's (19.7). The large gap for selection methods reflects enrichment quality (§\ref{first-token-advantage}):
-their full-context prefill produces high-quality compressed KV pairs that generate
-correct short answers. Random eviction's 19-point gap below the selection methods
-(69.0 vs 87--88) confirms that selection quality matters; this advantage largely
-disappears on long-form tasks where both converge to 45--55\% as enrichment dilutes.
-Naive slightly leads all other methods on long-form \(F_{\text{out}}\)
-(57.6 vs 55.5 and 54.7), and both selection methods achieve near-full-model
-performance on single-token or short-phrase tasks: TriviaQA (Pyr: 97.0\%, Snap: 92.0\%),
-PassageCount (96.4\%, 92.8\%), 2WikiMQA (95.6\%, 95.6\%), PassageRetrieval (93.8\%, 94.0\%).
-
-Table~\ref{tab:t6} gives the WTV short/long breakdown.
-SnapKV and PyramidKV are far more faithful than all other methods at
-both output lengths, with PyramidKV slightly leading on long-form (0.061 vs 0.080
-for SnapKV). Random eviction is 3.6$\times$ worse than SnapKV/Pyr on short outputs
-(0.040 vs 0.011), confirming that intelligent selection contributes meaningfully to
-WTV faithfulness even on short outputs. Streaming is 4.6$\times$ worse on short outputs and
-2--3$\times$ worse on long outputs. Naive is nearly flat across lengths
-(short 0.139, long 0.141) --- no enrichment benefit.
-
-Enrichment explains the \(F_{\text{out}}\) pattern in Table~\ref{tab:t5}:
-the high-quality compressed cache that enrichment produces drives correct
-short answers for selection methods, while the advantage fades on longer
-outputs as the enriched prompt KV entries are diluted by accumulated
-generated tokens.
-
-The practical implication is direct. Post-prefill eviction cannot reduce
-TTFT, so any \(F_{\text{out}}\) advantage of SnapKV/PyramidKV is
-concentrated precisely where latency savings are least: short exact-lookup
-tasks where generation time is negligible and prefill dominates total cost.
-On long-form tasks --- where TPT savings compound --- Naive's long-form
-\(F_{\text{out}}\) (57.6\%) matches or exceeds SnapKV (54.7\%) and
-PyramidKV (55.5\%) at 65\% retention, while delivering a 63\% TTFT reduction
-(Table~\ref{tab:ttft}). SnapKV and PyramidKV lead meaningfully on WTV faithfulness
-(§5.2) and on short-form \(F_{\text{out}}\), but the case for their superiority
-on long-form generation tasks --- the workloads where compression saves the most
-time --- rests on WTV faithfulness rather than output-text similarity.
+The enrichment advantage is not uniform across output lengths: it
+concentrates on short outputs and dilutes as generated tokens accumulate
+in the KV cache.  We use a 90-word threshold to separate the two output
+regimes in LongBench: QA, classification, and code-completion tasks have
+full-model mean outputs of 14--48 words ($\geq$96\% of examples fall below
+90 words), while summarization tasks have means of 339--384 words
+($\geq$86\% fall above).  Figures~\ref{fig:fout-by-length}
+and~\ref{fig:wtv-by-length} show both metrics across the full distribution.
 
 \pgfplotsset{
   outlen/.style={
@@ -1489,11 +1409,10 @@ time --- rests on WTV faithfulness rather than output-text similarity.
 \label{fig:wtv-by-length}
 \end{figure}
 
-Figures~\ref{fig:fout-by-length} and \ref{fig:wtv-by-length} resolve both
+Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} resolve both
 metrics into ten equal-count decile bins spanning the full range of full-model
-output lengths ($n \approx 160$ per bin), extending
-Tables~\ref{tab:t5}--\ref{tab:base-wtv-shortlong} with a continuous view and adding Random eviction
-(absent from those tables) and 35\% retention.  The $F_{\text{out}}$ panels show
+output lengths ($n \approx 160$ per bin), showing both 65\% and 35\% retention.
+The $F_{\text{out}}$ panels show
 that intelligent selection matters for short outputs but not long ones:
 SnapKV and PyramidKV lead Random eviction by 14--18 points at the shortest
 outputs (7 words: 89--92\% vs.\ 74\%), but the gap narrows to under 5 points
@@ -1523,6 +1442,18 @@ produce similarly structured text regardless of what was compressed, yielding
 lower per-step distributional divergence than the shorter long-form outputs in
 the preceding bin.
 
+The practical implication is direct. Post-prefill eviction cannot reduce
+TTFT, so any \(F_{\text{out}}\) advantage of SnapKV/PyramidKV is
+concentrated precisely where latency savings are least: short exact-lookup
+tasks where generation time is negligible and prefill dominates total cost.
+On long-form tasks --- where TPT savings compound --- Naive's long-form
+\(F_{\text{out}}\) matches or exceeds SnapKV and PyramidKV at 65\% retention
+(Figure~\ref{fig:fout-by-length}), while delivering a 63\% TTFT reduction
+(Table~\ref{tab:ttft}). SnapKV and PyramidKV lead meaningfully on WTV
+faithfulness (§5.2) and on short-form \(F_{\text{out}}\), but the case for
+their superiority on long-form generation tasks --- the workloads where
+compression saves the most time --- rests on WTV faithfulness rather than
+output-text similarity.
 
 \hypertarget{selection-blind-spot}{%
 \subsection{7.3 The Selection Blind Spot}\label{selection-blind-spot}}
