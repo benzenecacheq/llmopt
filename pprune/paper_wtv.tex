@@ -1214,13 +1214,11 @@ SnapKV and PyramidKV lead \(F_{\text{out}}\) across all retention rates
 however, conceal three structural effects that distort how well compression
 quality is perceived to generalize.
 
-\textbf{Enrichment and the short-answer advantage} (§7.1).  All post-prefill
-eviction methods compute a complete, uncompressed prefill before eviction.
-The retained KV pairs therefore carry representations formed under full-context
-attention, making the compressed cache a higher-quality approximation of the
-full model's state.  This enrichment inflates \(F_{\text{out}}\) on short-answer
-tasks where a single correct word dominates the score.  WTV, being
-teacher-forced on the full model's output sequence, is immune.
+\textbf{Enrichment and the short-answer advantage} (§7.1).  Post-prefill
+enrichment --- the richer KV representations that result from an uncompressed
+prefill --- inflates \(F_{\text{out}}\) on short-answer tasks where a single
+correct word dominates the score.  WTV, being teacher-forced on the full
+model's output sequence, is immune.
 
 \textbf{Output-length effects} (§7.2).  The enrichment advantage
 is concentrated on short outputs and dilutes on long ones as generated tokens
