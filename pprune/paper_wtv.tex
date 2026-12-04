@@ -1601,12 +1601,11 @@ macro WTV ranking to hold.
 \hypertarget{inference-performance}{%
 \section{8. Inference Performance}\label{inference-performance}}
 
-Compression is only worthwhile if it makes inference faster. We are theoretically sacrificing 
-some quality of result in exchange for some gain in response time.  Generally there are two 
+Compression is only worthwhile if it makes inference faster. We are theoretically sacrificing
+some quality of result in exchange for some gain in response time.  Generally there are two
 timings that are obvious to the user: how long does it take before I get any output and
 how long does it take for the full answer.  Here we discuss how the compression methods
-affect these and the factors that should be considered when calculating the trade-off between
-speed and quality of result.
+affect these two measures.
 
 \subsection{8.1 Base Model Timing}\label{base-model-timing} 
 
@@ -1712,28 +1711,6 @@ Avg = weighted mean over all examples ($n_{\text{short}}=762$, $n_{\text{long}}=
 Total time includes prefill and generation.
 \end{table}
 
-\subsection{8.3 Deployment Implications}\label{deployment-implications}
-
-The timing results reveal a fundamental mismatch between where selection methods
-are most accurate and where they actually save time. Post-prefill eviction methods
---- SnapKV, PyramidKV --- must process the full prompt before trimming, so TTFT is
-never reduced below the full-context baseline; it is slightly higher
-(Table~\ref{tab:ttft}). For short-answer tasks where TTFT dominates total latency,
-selection methods deliver WTV faithfulness gains with no latency benefit. The
-advantage exists precisely where compression provides no speedup.
-
-The case for selection methods rests on long-form generation, where TPT savings
-compound over many decode steps. At 35\% retention, compressed methods reach
-\textasciitilde44--48\,ms/tok (\textasciitilde29--35\% faster than the
-67.5\,ms/tok full-context rate), and this speedup grows proportionally with output
-length. On long outputs, Naive provides a genuine throughput gain --- at
-budget~=~256 on the instruct model, 4.1\,s versus 11.4\,s per example
-(Table~\ref{tab:instruct-timing}) --- but with lower WTV faithfulness than selection
-methods. For long-form generation where TPT savings are largest, SnapKV and
-PyramidKV lead on WTV faithfulness and match Naive on long-form \(F_{\text{out}}\)
-(§7.2): they are the right choice for applications where faithfulness to the full
-model's behavior matters.
-
 \hypertarget{conclusion}{%
 \section{9. Conclusion}\label{conclusion}}
 
@@ -1785,6 +1762,26 @@ short-answer tasks.
 On long-form tasks, where reduced decode length would actually accelerate
 inference, the \(F_{\text{out}}\) advantage of selection methods over Naive
 truncation substantially narrows.
+
+The timing results reveal a fundamental mismatch between where selection methods
+are most accurate and where they actually save time. Post-prefill eviction methods
+--- SnapKV, PyramidKV --- must process the full prompt before trimming, so TTFT is
+never reduced below the full-context baseline; it is slightly higher
+(Table~\ref{tab:ttft}). For short-answer tasks where TTFT dominates total latency,
+selection methods deliver WTV faithfulness gains with no latency benefit. The
+advantage exists precisely where compression provides no speedup.
+
+The case for selection methods rests on long-form generation, where TPT savings
+compound over many decode steps. At 35\% retention, compressed methods reach
+\textasciitilde44--48\,ms/tok (\textasciitilde29--35\% faster than the
+67.5\,ms/tok full-context rate), and this speedup grows proportionally with output
+length. On long outputs, Naive provides a genuine throughput gain --- at
+budget~=~256 on the instruct model, 4.1\,s versus 11.4\,s per example
+(Table~\ref{tab:instruct-timing}) --- but with lower WTV faithfulness than selection
+methods. For long-form generation where TPT savings are largest, SnapKV and
+PyramidKV lead on WTV faithfulness and match Naive on long-form \(F_{\text{out}}\)
+(§7.2): they are the right choice for applications where faithfulness to the full
+model's behavior matters.
 
 \hypertarget{references}{%
 \section{References}\label{references}}
