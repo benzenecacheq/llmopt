@@ -1193,15 +1193,18 @@ The synthetic analysis isolates mechanism; task-level WTV variance in §3 and §
 reflects how well each geometry aligns with where relevant content actually
 appears in a given task, which the content-blind synthetic cannot predict.
 
-These results provide a mechanistic account of the clustering in §5.2.
-SnapKV and PyramidKV share a scattered position geometry that
-interacts strongly and favorably with enrichment (0.27×), explaining
-why they form a tight group well above the remaining methods. Streaming
-and Naive have a structurally similar geometry --- both retain sink
-tokens plus a recency tail with a middle gap, approximating
+These results provide a mechanistic account of two patterns in §5.2.
+Streaming and Naive share a structurally similar geometry --- both
+retain sink tokens plus a recency tail with a middle gap, approximating
 streaming\_approx --- but Streaming undergoes post-prefill eviction
 while Naive is prompt truncation. The WTV gap between them isolates the
-enrichment effect: same structure, enrichment is the differentiator.
+enrichment effect: same geometry, enrichment is the differentiator.
+Notably, streaming\_approx achieves the lowest absolute evicted WTV
+(0.081), lower than scattered (0.138), so geometry does not explain
+SnapKV's real-world lead over Streaming in §5.2. That advantage comes
+from selection quality: attention-score selection covers relevant
+content distributed throughout the document, while a fixed recency
+window does not.
 
 
 
@@ -1738,11 +1741,6 @@ We introduced WTV faithfulness --- entropy-weighted total variation between
 the full and compressed model's per-step token distributions --- as the
 primary metric for evaluating KV cache compression fidelity, alongside
 output faithfulness \(F_{\text{out}}\) as a human-readable behavioral anchor.
-WTV is bounded in [0,\,1], making values interpretable across methods and
-budgets without being distorted by isolated catastrophic divergences as KL is.
-WTV is preferred over KL because KL's unbounded spikes from positional
-displacement can distort method rankings; WTV suppresses these and
-consistently recovers the ranking that output behavior corroborates.
 
 On base models, scattered-selection methods (SnapKV, PyramidKV) are the most
 faithful by WTV at every retention rate on both Llama-3.1-8B and Mistral-7B-v0.3,
@@ -1761,19 +1759,20 @@ or with a full prefill but masked enrichment (recompute-over-gaps,
 0.187) perform far worse. The decisive factor is that scattered
 retention after a full prefill allows each retained KV pair to carry a
 representation that attended over the entire original sequence,
-including tokens immediately evicted afterward. Block eviction methods
-are structurally excluded from this benefit: the gap geometry analysis (§6.3) shows that a single large prefix gap
-incurs a 3.6× WTV penalty relative to the gapless case, while both
-scattered and sink-plus-tail geometries produce beneficial enrichment
-(0.27× and 0.55× respectively). The critical factor is not simply how
-many tokens are retained but whether the gap structure creates a
-systematic dependency on a single absent block. Researchers pursuing
-block eviction should be aware that even a small sequence-initial
-anchor (such as Streaming's sink tokens) substantially changes the
-enrichment direction --- the disadvantage relative to scattered
-selection is not merely retaining the wrong context window, but failing
-to achieve the enrichment geometry that scattered selection provides as
-a consequence of its token-selection policy.
+including tokens immediately evicted afterward. 
+
+The gap geometry analysis (§6.3) clarifies what drives the difference
+in practice. A single large prefix gap (block\_end geometry) incurs a
+3.6× WTV penalty because evicting the initial anchor positions
+destabilizes attention during decode. Adding a small sequence-initial
+anchor reverses this entirely: sink-plus-tail block eviction achieves
+evicted WTV of 0.081, lower than the scattered geometry (0.138). Block
+eviction with sink tokens is not mechanistically disadvantaged --- it
+benefits from enrichment more than scattered selection does in absolute
+terms. What determines SnapKV's real-world advantage over Streaming is
+selection quality, not geometry: attention-score selection covers
+semantically relevant positions distributed throughout the document,
+while a fixed recency window does not.
 
 Both metrics are needed to see through the enrichment effect: the full-context
 prefill before eviction produces high-quality compressed KV pairs that inflate
