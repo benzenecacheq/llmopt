@@ -162,7 +162,7 @@ We make the following contributions:
 
 \begin{itemize}
 \item
-  \textbf{Ground-truth evaluation as the wrong criterion}: Standard
+  \textbf{Ground-truth evaluation is the wrong criterion}: Standard
   benchmarks measure whether a compressed model gives the correct
   answer, not whether it behaves the same way as the full model. We
   argue this is the wrong objective for compression and analyze several
@@ -848,18 +848,18 @@ Higher is better. \textbf{Bold} = best per column. Base = retention rate; Instru
 \end{table}
 
 At 35\% retention on Llama --- the setting where GT showed essentially no degradation ---
-the best selection methods (SnapKV, PyramidKV) produce outputs that share only 67\% of
-words with what the full model would have said. At 65\% the gap is 21 points; at 50\%,
-27 points. The compression tax that GT evaluation was hiding is between 20 and 33
-percentage points depending on rate. On Mistral the picture is qualitatively the same:
-25 points at 35\%, 16 at 65\%.
+even the best selection methods (SnapKV 66.8\%, PyramidKV 66.9\%) diverge from the full
+model on a third of output words. At 50\% the gap is 27 points (SnapKV 73.2\%); at
+65\%, 21 points (SnapKV 78.5\%). The compression cost GT evaluation was hiding is
+between 20 and 33 percentage points. On Mistral the pattern is similar: a 26-point gap
+at 35\% (SnapKV 74.0\%), narrowing to 16 points at 65\% (SnapKV 83.7\%).
 
-The instruct model at budget~=~256 looks better at first glance (SnapKV: Llama 72\%,
-Mistral 64\%). This is partly misleading for the same structural reason as GT: a
-post-prefill enrichment inflates \(F_{\text{out}}\) on short-answer tasks
-where a single correct word dominates the score (§7.1). On longer-form tasks, where
-compression would actually reduce generation time, the cost is comparable to or larger
-than the base-model results.
+The instruct model at budget~=~256 scores look better at first glance (SnapKV: Llama
+72\%, Mistral 64\%), but these numbers are substantially inflated by the enrichment
+effect (§7.1): instruct model responses are much shorter on average, so the compressed
+model nearly always reproduces the full model's words regardless of positional fidelity.
+On longer-form tasks, where compression would actually reduce generation time, the cost
+is comparable to or larger than the base-model results.
 
 \hypertarget{kl-faithfulness-main-results}{%
 \subsection{5.2 WTV Faithfulness: Main Results}\label{wtv-faithfulness-main-results}}
