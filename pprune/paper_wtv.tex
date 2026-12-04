@@ -1283,14 +1283,10 @@ as generated tokens accumulate in the cache.
 \hypertarget{output-length-effects}{%
 \subsection{7.2 Output-Length Effects}\label{output-length-effects}}
 
-The enrichment advantage is not uniform across output lengths: it
-concentrates on short outputs and dilutes as generated tokens accumulate
-in the KV cache.  We use a 90-word threshold to separate the two output
-regimes in LongBench: QA, classification, and code-completion tasks have
-full-model mean outputs of 14--48 words ($\geq$96\% of examples fall below
-90 words), while summarization tasks have means of 339--384 words
-($\geq$86\% fall above).  Figures~\ref{fig:fout-by-length}
-and~\ref{fig:wtv-by-length} show both metrics across the full distribution.
+The enrichment advantage concentrates on short outputs and dilutes as
+generated tokens accumulate in the KV cache.
+Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} show both
+metrics across the full output-length distribution.
 
 \pgfplotsset{
   outlen/.style={
@@ -1423,7 +1419,9 @@ retention (spread of \textasciitilde3 points across all methods at 441 words,
 vs.\ 41 points at 7 words).  At long outputs the information bottleneck of
 compression itself dominates: no selection strategy can synthesize a faithful
 long-form summary from 35\% of the document's tokens, and coverage breadth
-matters as much as selection precision.  The WTV panels show the complementary
+matters as much as selection precision.  
+
+The WTV panels show the complementary
 picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
 in full effect), while Random eviction is 3--4$\times$ worse at the same lengths
 (0.037--0.041 vs.\ 0.009--0.010 for Snap/Pyr at 7 words), narrowing to
