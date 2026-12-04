@@ -1248,7 +1248,7 @@ compressed cache a better approximation of the full model's state at every
 decode position. Enrichment benefits both \(F_{\text{out}}\) and WTV: it
 is a genuine quality improvement, not an artifact of evaluation procedure.
 
-That enrichment --- not a structural guarantee about the first token --- is
+That enrichment is 
 what drives the short-answer \(F_{\text{out}}\) advantage is confirmed by
 comparing SnapKV to the recompute-over-gaps variant introduced in §6.2
 (Table~\ref{tab:rog}): both use identical attention-score selection at
@@ -1294,12 +1294,15 @@ NarrativeQA, Qasper, and SAMSum straddle the boundary with means near
 \begin{table}[H]
 \centering
 \small
-\caption{\(F_{\text{out}}\) by output-length category (Llama, 65\%)}
-\label{tab:t5}
+\captionsetup{justification=centering}
+\caption{\(F_{\text{out}}\) (left) and \(F_{\text{WTV}}\) (right) by output-length
+category (Llama-3.1-8B, 65\%)}
+\label{tab:t5}\label{tab:t6}
+\begin{minipage}[t]{0.54\textwidth}
+\centering
 \begin{tabular}{@{}llll@{}}
 \toprule
-Method & Short-answer \(F_{\text{out}}\) & Long-form \(F_{\text{out}}\)
-& Gap\\
+Method & Short \(F_{\text{out}}\) & Long \(F_{\text{out}}\) & Gap\\
 \midrule
 PyramidKV & \textbf{88.1} & 55.5 & 32.6\\
 SnapKV    & 87.7          & 54.7 & 33.0\\
@@ -1308,10 +1311,26 @@ Streaming & 66.7          & 47.0 & 19.7\\
 Naive     & 72.8          & \textbf{57.6} & 15.2\\
 \bottomrule
 \end{tabular}
-
-\center Llama-3.1-8B, 65\% retention, all 16 tasks.
-\\Short = full-model reference output ≤ 90 words (n=1155); Long =
-\textgreater{} 90 words (n=445).
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.42\textwidth}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Method & Short \(F_{\text{WTV}}\) & Long \(F_{\text{WTV}}\)\\
+\midrule
+SnapKV    & 0.011          & 0.080\\
+PyramidKV & \textbf{0.011} & \textbf{0.061}\\
+Random    & 0.040          & 0.115\\
+Streaming & 0.051          & 0.171\\
+Naive     & 0.139          & 0.141\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\par\smallskip
+Llama-3.1-8B, 65\% retention, all 16 tasks.
+Short = full-model reference output $\leq$ 90 words (n=1155);
+Long = $>$ 90 words (n=445).
 \end{table}
 
 PyramidKV and SnapKV show nearly identical short-to-long drops
@@ -1325,28 +1344,6 @@ Naive slightly leads all other methods on long-form \(F_{\text{out}}\)
 (57.6 vs 55.5 and 54.7), and both selection methods achieve near-full-model
 performance on single-token or short-phrase tasks: TriviaQA (Pyr: 97.0\%, Snap: 92.0\%),
 PassageCount (96.4\%, 92.8\%), 2WikiMQA (95.6\%, 95.6\%), PassageRetrieval (93.8\%, 94.0\%).
-
-\begin{table}[H]
-\centering
-\small
-\caption{Mean \(F_{\text{WTV}}\) by output-length category (Llama-3.1-8B, 65\%)}
-\label{tab:t6}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Method & Short \(F_{\text{WTV}}\) & Long \(F_{\text{WTV}}\)\\
-\midrule
-SnapKV    & 0.011          & 0.080\\
-PyramidKV & \textbf{0.011} & \textbf{0.061}\\
-Random    & 0.040          & 0.115\\
-Streaming & 0.051          & 0.171\\
-Naive     & 0.139          & 0.141\\
-\bottomrule
-\end{tabular}
-\center
-Llama-3.1-8B, 65\% retention, all 16 tasks.
-\\Short = full-model reference output ≤ 90 words (n=1155); Long =
-\textgreater{} 90 words (n=445).
-\end{table}
 
 Table~\ref{tab:t6} gives the WTV short/long breakdown.
 SnapKV and PyramidKV are far more faithful than all other methods at
