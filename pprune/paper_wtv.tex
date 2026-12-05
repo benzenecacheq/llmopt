@@ -115,10 +115,9 @@ At 35\% retention on LongBench, even the best selection methods diverge from the
 model on more than 30\% of words while their ground-truth scores remain
 within one point of uncompressed performance. 
 
-On short-answer tasks, post-prefill enrichment inflates output faithfulness
-scores: the full-context prefill produces high-quality compressed key-value
-pairs that generate correct short answers; this advantage fades as generated
-tokens accumulate and dilute the enrichment effect.  On long-form tasks, where
+The full-context prefill used by the best-performing methods produces high-quality compressed key-value
+pairs that generate correct short answers but this advantage fades as generated
+tokens accumulate and dilute the full-context enrichment effect.  On long-form tasks, where
 TPT savings compound and compression is most valuable, output similarity
 differences between methods collapse beyond 100 words: intelligent
 selection provides no appreciable long-form advantage over truncation or random

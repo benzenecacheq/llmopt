@@ -1,0 +1,22 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.pdf
+*.bak
+*.bak2
+*.bak3
+*.bak4
+
+# macOS metadata
+.DS_Store
+._.DS_Store
+._*
+
+# Large model weights
+compressors/
+
+# Session helpers
+resume
+resume.2
+save/
