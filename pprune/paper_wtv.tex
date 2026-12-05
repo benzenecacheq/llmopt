@@ -1722,10 +1722,10 @@ output faithfulness \(F_{\text{out}}\) as a human-readable behavioral anchor.
 On base models, scattered-selection methods (SnapKV, PyramidKV) are the most
 faithful by WTV at every retention rate on both Llama-3.1-8B and Mistral-7B-v0.3,
 with WTV values of 0.025--0.067 at 65--35\% retention vs 0.085--0.174 for
-Streaming and 0.116--0.200 for Naive. The gap is explained by eviction geometry:
-scattered retention interacts favorably with post-prefill value enrichment,
-while block eviction contaminates retained values with expectations about the
-missing prefix (§6). The same pattern holds at instruct budgets: SnapKV leads
+Streaming and 0.116--0.200 for Naive. The gap has two sources: enrichment from a full prefill (which Streaming
+also gains, explaining why it leads Naive), and selection quality ---
+attention-score selection covers relevant content throughout the document,
+while Streaming's recency window does not (§6). The same pattern holds at instruct budgets: SnapKV leads
 at budgets 256 and 1024 on both Llama and Mistral instruct models.
 
 The mechanism analysis in §6 has broader implications for compression
