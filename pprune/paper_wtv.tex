@@ -1736,20 +1736,18 @@ or with a full prefill but masked enrichment (recompute-over-gaps,
 0.187) perform far worse. The decisive factor is that scattered
 retention after a full prefill allows each retained KV pair to carry a
 representation that attended over the entire original sequence,
-including tokens immediately evicted afterward. 
+including tokens evicted immediately afterward. 
 
-The gap geometry analysis (§6.3) clarifies what drives the difference
-in practice. A single large prefix gap (block\_end geometry) incurs a
-3.6× WTV penalty because evicting the initial anchor positions
-destabilizes attention during decode. Adding a small sequence-initial
-anchor reverses this entirely: sink-plus-tail block eviction achieves
-evicted WTV of 0.081, lower than the scattered geometry (0.138). Block
-eviction with sink tokens is not mechanistically disadvantaged --- it
-benefits from enrichment more than scattered selection does in absolute
-terms. What determines SnapKV's real-world advantage over Streaming is
-selection quality, not geometry: attention-score selection covers
-semantically relevant positions distributed throughout the document,
-while a fixed recency window does not.
+The gap geometry analysis (§6.3) clarifies why block eviction cannot
+serve as a viable alternative. A recency window without initial sink
+tokens incurs a severe WTV penalty (3.6×); adding sink tokens reduces
+this in the synthetic. But geometry is not the core problem. Block
+eviction selects tokens by position rather than by content relevance,
+and no choice of boundary placement fixes this: for documents where
+relevant content is distributed throughout the prompt --- the typical
+case in LongBench --- a fixed window misses it regardless. SnapKV's
+advantage is that attention-score selection can place retained tokens
+wherever the relevant content actually is.
 
 Both metrics are needed to see through the enrichment effect: the full-context
 prefill before eviction produces high-quality compressed KV pairs that inflate
