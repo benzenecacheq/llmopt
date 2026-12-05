@@ -1740,10 +1740,10 @@ including tokens evicted immediately afterward.
 
 The gap geometry analysis (§6.3) clarifies why block eviction cannot
 serve as a viable alternative. A recency window without initial sink
-tokens incurs a severe WTV penalty (3.6×); adding sink tokens reduces
-this in the synthetic. But geometry is not the core problem. Block
-eviction selects tokens by position rather than by content relevance,
-and no choice of boundary placement fixes this: for documents where
+tokens incurs a severe WTV penalty (3.6×), and while adding sink tokens reduces
+this, block
+eviction selects tokens by position rather than by content relevance
+and no choice of boundary placement fixes this. For documents where
 relevant content is distributed throughout the prompt --- the typical
 case in LongBench --- a fixed window misses it regardless. SnapKV's
 advantage is that attention-score selection can place retained tokens
@@ -1761,25 +1761,13 @@ On long-form tasks, where reduced decode length would actually accelerate
 inference, the \(F_{\text{out}}\) advantage of selection methods over Naive
 truncation substantially narrows.
 
-The timing results reveal a fundamental mismatch between where selection methods
+The timing results therefore reveal a fundamental mismatch between where selection methods
 are most accurate and where they actually save time. Post-prefill eviction methods
 --- SnapKV, PyramidKV --- must process the full prompt before trimming, so TTFT is
 never reduced below the full-context baseline; it is slightly higher
 (Table~\ref{tab:ttft}). For short-answer tasks where TTFT dominates total latency,
-selection methods deliver WTV faithfulness gains with no latency benefit. The
+selection methods deliver faithfulness gains with no latency benefit. The
 advantage exists precisely where compression provides no speedup.
-
-The case for selection methods rests on long-form generation, where TPT savings
-compound over many decode steps. At 35\% retention, compressed methods reach
-\textasciitilde44--48\,ms/tok (\textasciitilde29--35\% faster than the
-67.5\,ms/tok full-context rate), and this speedup grows proportionally with output
-length. On long outputs, Naive provides a genuine throughput gain --- at
-budget~=~256 on the instruct model, 4.1\,s versus 11.4\,s per example
-(Table~\ref{tab:instruct-timing}) --- but with lower WTV faithfulness than selection
-methods. For long-form generation where TPT savings are largest, SnapKV and
-PyramidKV lead on WTV faithfulness and match Naive on long-form \(F_{\text{out}}\)
-(§7.2): they are the right choice for applications where faithfulness to the full
-model's behavior matters.
 
 \hypertarget{references}{%
 \section{References}\label{references}}
