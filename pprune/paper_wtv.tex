@@ -87,7 +87,7 @@ inference is expensive, and many tokens in the prompt are not equally
 important for generating a good response. A large body of work has
 therefore focused on identifying which tokens matter --- using
 accumulated attention weights {[}Zhang et al., 2023{]}, pooled key-query
-alignment {[}Li et al., 2024{]}, value norms {[}Feng et al., 2025b{]},
+alignment {[}Li et al., 2024{]}, value norms {[}Guo et al., 2024{]},
 or combinations thereof --- and evicting the rest before or during
 generation.
 
@@ -318,7 +318,7 @@ on equal footing with SnapKV and PyramidKV.
 \\LongBench v1, 16 English tasks, 100 examples per task.
 
 \textbf{Models}
-\\Base: Llama-3.1-8B and Mistral-7B-v0.3 (fp16) evaluated at 35\%, 50\% and 65\% retention budget.
+\\Base: Llama-3.1-8B {[}Dubey et al., 2024{]} and Mistral-7B-v0.3 {[}Jiang et al., 2023{]} (fp16) evaluated at 35\%, 50\% and 65\% retention budget.
 \\Instruct: Llama-3.1-8B-Instruct and Mistral-7B-Instruct-v0.3 (fp16), evaluated at absolute token budgets of 256 and 1024 tokens (§3.2, §§5.1--5.2).
 
 \textbf{Hyperparameters}
@@ -456,14 +456,15 @@ This assumption fails for a simple reason: the metric never actually
 compares the compressed model's outputs to the full model's outputs.
 Two methods can score identically while producing completely different
 text, and the metric will never notice. Ground-truth evaluation has
-four distinct failure modes as a compression metric.
+four distinct failure modes as a compression metric {[}see also Ai et
+al., 2026{]}.
 
 \begin{itemize}
 \item
   \textbf{The scoring functions do not reliably measure correctness.}
   Of the 16 tasks, only three (TREC, PassageCount, PassageRetrieval)
   score a prediction as binary right or wrong. The remaining thirteen
-  tasks use word-overlap F1 or ROUGE-L, which give partial credit for
+  tasks use word-overlap F1 or ROUGE-L {[}Lin, 2004{]}, which give partial credit for
   surface overlap with a reference and are unreliable even for that
   purpose. F1 is order-blind: a prediction that reverses who won and
   who lost a game scores 1.0 because it reuses the same words
@@ -1770,6 +1771,10 @@ faithfulness advantage exists precisely where compression provides no speedup.
 
 \hypertarget{references}{%
 \section{References}\label{references}}
+
+Ai, Q., He, J., and Guo, Z. (2026). Does Accuracy Equal Evidence?
+Reasoning Faithfulness under KV Cache Compression. In
+\emph{Findings of EMNLP 2026}. arXiv:2608.01631.
 
 Ainslie, J., Lee-Thorp, J., de Jong, M., Zelaski, P., Sanghai, S., and
 Su, Y. (2023). GQA: Training Generalized Multi-Query Transformer Models
