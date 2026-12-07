@@ -1667,48 +1667,31 @@ methods; at 35\% retention, all compressed methods reach
 
 \subsection{8.2 Instruct Model Timing at Extreme Budgets}\label{instruct-model-timing}
 
-Table~\ref{tab:instruct-timing} gives mean wall-clock time per example at budgets~256 and~1024 for Llama-3.1-8B-Instruct, split by output-length category (short: full-model reference $\leq$10 words, $n=762$; long: $>$10 words, $n=838$).
+Table~\ref{tab:instruct-timing} shows TTFT and TPT for Llama-3.1-8B-Instruct at absolute token budgets, using the same 5-task, 20-example methodology as Table~\ref{tab:ttft}. The pattern mirrors the base model: Naive cuts TTFT dramatically (85\,ms at budget~=~256, 397\,ms at budget~=~1024) while all post-prefill selection methods match or slightly exceed full-context TTFT. TPT at budget~=~256 is 32\,ms/tok --- 52\% faster than the full-context 67\,ms/tok --- and at budget~=~1024 is 37--38\,ms/tok (44\% faster).
 
 \begin{table}[H]
 \centering
 \small
-\caption{Mean wall-clock time per example by output-length category (Llama-3.1-8B-Instruct, V100)}
+\caption{Mean TTFT and TPT at absolute token budgets (Llama-3.1-8B-Instruct, V100). Full-context baseline: 6248\,ms TTFT, 67.1\,ms/tok TPT.}
 \label{tab:instruct-timing}
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 256}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Method & Short (ms) & Long (ms) & Avg (ms)\\
+ & \multicolumn{2}{c}{TTFT (ms)} & \multicolumn{2}{c}{TPT (ms/tok)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & b=256 & b=1024 & b=256 & b=1024\\
 \midrule
-SnapKV    &  9372 & 11132 & 10294\\
-PyramidKV &  9430 & 11355 & 10438\\
-Streaming &  9772 & 11265 & 10554\\
-Naive     &   725 &  4121 &  2504\\
-Full      &  9666 & 16057 & 13013\\
+Naive        &    85 &    397 & 31.1 & 37.4\\
+Streaming    &  6238 &   6387 & 32.5 & 37.5\\
+Str+rot      &  6221 &   6432 & 32.5 & 37.6\\
+SnapKV       &  5877 &   6299 & 32.2 & 37.6\\
+SnapKV+rot   &  6148 &   6335 & 32.4 & 37.6\\
+Pyr          &  6219 &   6344 & 32.5 & 37.5\\
+Pyr+rot      &  6267 &   6387 & 32.5 & 37.6\\
 \bottomrule
 \end{tabular}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.47\textwidth}
-\centering
-\textbf{Budget = 1024}\\[4pt]
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Method & Short (ms) & Long (ms) & Avg (ms)\\
-\midrule
-SnapKV    &  8855 & 11549 & 10266\\
-PyramidKV &  8920 & 11880 & 10470\\
-Streaming &  9269 & 11829 & 10610\\
-Naive     &  1046 &  6258 &  3776\\
-Full      &  9122 & 15918 & 12681\\
-\bottomrule
-\end{tabular}
-\end{minipage}
 
 \medskip
-Avg = weighted mean over all examples ($n_{\text{short}}=762$, $n_{\text{long}}=838$).
-Total time includes prefill and generation.
+20 examples per task, averaged over 2WikiMQA, MultifieldQA, Qasper, RepoBench-P, and TriviaQA.
 \end{table}
 
 \hypertarget{conclusion}{%
