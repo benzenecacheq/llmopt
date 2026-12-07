@@ -1634,22 +1634,21 @@ All       & 53.5 & 48.4 & 43.6\\
 \end{tabular}
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.53\textwidth}
+\begin{minipage}[t]{0.46\textwidth}
 \centering
 \textbf{Instruct (Llama-3.1-8B-Instruct)}\\[4pt]
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrr@{}}
 \toprule
- & \multicolumn{2}{c}{TTFT (ms)} & \multicolumn{2}{c}{TPT (ms/tok)}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Method & b=256 & b=1024 & b=256 & b=1024\\
+Method & b=256 & b=1024\\
 \midrule
-Naive        &    85 &    397 & 31.1 & 37.4\\
-Streaming    &  6238 &   6387 & 32.5 & 37.5\\
-Str+rot      &  6221 &   6432 & 32.5 & 37.6\\
-SnapKV       &  5877 &   6299 & 32.2 & 37.6\\
-SnapKV+rot   &  6148 &   6335 & 32.4 & 37.6\\
-Pyr          &  6219 &   6344 & 32.5 & 37.5\\
-Pyr+rot      &  6267 &   6387 & 32.5 & 37.6\\
+\multicolumn{3}{@{}l}{\textit{TTFT (ms)}}\\
+Naive     &    85 &    397\\
+Streaming &  6238 &   6387\\
+SnapKV    &  5877 &   6299\\
+Pyr       &  6219 &   6344\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{TPT (ms/tok, compressed methods)}}\\
+All       &  32.4 &   37.5\\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -1678,13 +1677,13 @@ attention cost scales with the bounded window size rather than the full
 context length.
 
 Decode speed (TPT) improves for all compressed methods because fewer
-retained tokens means a smaller KV cache to scan at each decode step. At
-65\% retention, mean TPT drops from 67.5\,ms/tok (full) to
-\textasciitilde54\,ms/tok (\textasciitilde20\% faster); at 35\% retention,
-all compressed methods reach \textasciitilde44--48\,ms/tok
-(\textasciitilde29--35\% faster). For the instruct model, TPT at
-budget~=~256 is 32\,ms/tok --- 52\% faster than the full-context
-67\,ms/tok --- and at budget~=~1024 is 37--38\,ms/tok (44\% faster).
+retained tokens means a smaller KV cache to scan at each decode step. 
+Since all of the methods retain the same prompt size, the timings are essentially identical.
+At 65\% retention, mean TPT is about
+20\% faster; at 35\% retention,
+all compressed methods are 30\% faster. For the instruct model, TPT at
+budget~=~256 is 52\% faster than the full-context
+and at budget~=~1024 it is 44\% faster.
 
 \hypertarget{conclusion}{%
 \section{9. Conclusion}\label{conclusion}}
