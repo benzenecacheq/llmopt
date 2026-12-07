@@ -1601,28 +1601,23 @@ macro WTV ranking to hold.
 \hypertarget{inference-performance}{%
 \section{8. Inference Performance}\label{inference-performance}}
 
-Compression is only worthwhile if it makes inference faster. We are theoretically sacrificing
-some quality of result in exchange for some gain in response time.  Generally there are two
-timings that are obvious to the user: how long does it take before I get any output and
-how long does it take for the full answer.  Here we discuss how the compression methods
-affect these two measures.
-
-\subsection{8.1 Base Model Timing}\label{base-model-timing} 
-
-There are typically two metrics that we use to measure the inference performance: 
-\textbf{time to first token (TTFT)}, the wall-clock time from receiving a prompt to producing 
-the first output token (dominated by the prefill pass), and \textbf{time per output token 
+Compression is only worthwhile if it makes inference faster. The two
+timings most obvious to users are \textbf{time to first token (TTFT)},
+the wall-clock time from receiving a prompt to producing the first output
+token (dominated by the prefill pass), and \textbf{time per output token
 (TPT)}, the mean decode step time (dominated by KV cache memory bandwidth).
-If we know the number of tokens in the response, the total inference
-time can be calculated from those two numbers.
-
-We will start by measuring the TTFT and TPT of the base model. 
+Total inference time is the sum of TTFT and the per-token cost multiplied
+by the response length.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Mean TTFT and TPT by retention rate. Full-context baseline: 6425\,ms TTFT, 67.5\,ms/tok TPT.}
+\caption{Mean TTFT and TPT. Base model full-context: 6425\,ms TTFT, 67.5\,ms/tok TPT.
+Instruct full-context: 6248\,ms TTFT, 67.1\,ms/tok TPT.}
 \label{tab:ttft}
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\textbf{Base model (Llama-3.1-8B)}\\[4pt]
 \begin{tabular}{@{}llll@{}}
 \toprule
 Method & 65\% & 50\% & 35\%\\
@@ -1633,47 +1628,15 @@ SnapKV    & 6621 & 6872 & 6834\\
 Streaming & 6796 & 6750 & 6861\\
 Pyr       & 6973 & 7245 & 7276\\
 \midrule
-\multicolumn{4}{@{}l}{\textit{TPT (ms/tok, all compressed methods)}}\\
+\multicolumn{4}{@{}l}{\textit{TPT (ms/tok, compressed methods)}}\\
 All       & 53.5 & 48.4 & 43.6\\
 \bottomrule
 \end{tabular}
-\center
-Llama-3.1-8B fp16 on V100 GPU; 20 examples per task, averaged over\\2WikiMQA, MultifieldQA, Qasper, RepoBench-P, and TriviaQA.
-\end{table}
-
-Table~\ref{tab:ttft} shows mean TTFT by retention rate.
-Naive cuts TTFT by 63--75\% by simply feeding the model a shorter
-prompt. All post-prefill eviction methods incur overhead above the
-full-context baseline: performing a full prefill over the uncompressed
-prompt before pruning, each is consistently slower than the uncompressed
-model at every retention rate. PyramidKV's layer-wise budget computation
-adds 9--13\% overhead. SnapKV and Streaming use simpler post-prefill eviction steps and add less
-overhead (+3--7\%), but both are consistently above full-context TTFT. No
-KV-pruning method using post-prefill eviction can provide prefill savings:
-the full prompt must be processed regardless.
-
-The original online StreamingLLM design --- which
-maintains a bounded cache continuously rather than performing a full
-prefill --- would achieve TTFT closer to Naive than to the post-prefill
-methods shown here, since prefill attention cost scales with the bounded
-window size rather than the full context length.
-
-Decode speed (TPT) improves for all compressed methods because
-fewer retained tokens means a smaller KV cache to scan at each decode
-step. At 65\% retention, mean TPT drops from 67.5 ms/tok (full) to
-\textasciitilde54 ms/tok (\textasciitilde20\% faster) for all compressed
-methods; at 35\% retention, all compressed methods reach
-\textasciitilde44--48 ms/tok (\textasciitilde29--35\% faster).
-
-\subsection{8.2 Instruct Model Timing at Extreme Budgets}\label{instruct-model-timing}
-
-Table~\ref{tab:instruct-timing} shows TTFT and TPT for Llama-3.1-8B-Instruct at absolute token budgets, using the same 5-task, 20-example methodology as Table~\ref{tab:ttft}. The pattern mirrors the base model: Naive cuts TTFT dramatically (85\,ms at budget~=~256, 397\,ms at budget~=~1024) while all post-prefill selection methods match or slightly exceed full-context TTFT. TPT at budget~=~256 is 32\,ms/tok --- 52\% faster than the full-context 67\,ms/tok --- and at budget~=~1024 is 37--38\,ms/tok (44\% faster).
-
-\begin{table}[H]
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.53\textwidth}
 \centering
-\small
-\caption{Mean TTFT and TPT at absolute token budgets (Llama-3.1-8B-Instruct, V100). Full-context baseline: 6248\,ms TTFT, 67.1\,ms/tok TPT.}
-\label{tab:instruct-timing}
+\textbf{Instruct (Llama-3.1-8B-Instruct)}\\[4pt]
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
  & \multicolumn{2}{c}{TTFT (ms)} & \multicolumn{2}{c}{TPT (ms/tok)}\\
@@ -1689,10 +1652,39 @@ Pyr          &  6219 &   6344 & 32.5 & 37.5\\
 Pyr+rot      &  6267 &   6387 & 32.5 & 37.6\\
 \bottomrule
 \end{tabular}
+\end{minipage}
 
 \medskip
-20 examples per task, averaged over 2WikiMQA, MultifieldQA, Qasper, RepoBench-P, and TriviaQA.
+V100 GPU fp16; 20 examples per task, averaged over
+2WikiMQA, MultifieldQA, Qasper, RepoBench-P, and TriviaQA.
 \end{table}
+
+Table~\ref{tab:ttft} shows TTFT and TPT for both models. Naive cuts TTFT
+dramatically in both settings: 63--75\% at base-model retention rates, and
+to just 85\,ms (budget~=~256) or 397\,ms (budget~=~1024) for the instruct
+model. All post-prefill eviction methods incur overhead above the full-context
+baseline: performing a full prefill over the uncompressed prompt before pruning,
+each is consistently slower than the uncompressed model at every retention rate.
+PyramidKV's layer-wise budget computation adds 9--13\% overhead. SnapKV and
+Streaming use simpler post-prefill eviction steps and add less (+3--7\%), but
+both are consistently above full-context TTFT. No KV-pruning method using
+post-prefill eviction can provide prefill savings: the full prompt must be
+processed regardless.
+
+The original online StreamingLLM design --- which maintains a bounded cache
+continuously rather than performing a full prefill --- would achieve TTFT
+closer to Naive than to the post-prefill methods shown here, since prefill
+attention cost scales with the bounded window size rather than the full
+context length.
+
+Decode speed (TPT) improves for all compressed methods because fewer
+retained tokens means a smaller KV cache to scan at each decode step. At
+65\% retention, mean TPT drops from 67.5\,ms/tok (full) to
+\textasciitilde54\,ms/tok (\textasciitilde20\% faster); at 35\% retention,
+all compressed methods reach \textasciitilde44--48\,ms/tok
+(\textasciitilde29--35\% faster). For the instruct model, TPT at
+budget~=~256 is 32\,ms/tok --- 52\% faster than the full-context
+67\,ms/tok --- and at budget~=~1024 is 37--38\,ms/tok (44\% faster).
 
 \hypertarget{conclusion}{%
 \section{9. Conclusion}\label{conclusion}}
