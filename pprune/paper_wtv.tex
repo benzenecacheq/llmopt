@@ -790,7 +790,12 @@ total variation distance is bounded in \([0,1]\) at every step, so no spike can
 dominate the mean. WTV's entropy weight \(H(P_t)\) further corrects the primary
 problem by explicitly upweighting the uncertain steps that KL underweights.
 
-
+\(F_{\text{WTV}}\) is not specific to KV compression. Any approximation that preserves
+the autoregressive decoding interface --- quantization, weight pruning, speculative
+decoding --- produces per-step token distributions that can be compared against the
+full model using the same entropy-weighted total variation. The near-deterministic-step
+problem that makes KL a poor summary metric applies equally in those settings, and
+\(F_{\text{WTV}}\) handles it by the same mechanism.
 
 \hypertarget{faithfulness-results}{%
 \section{5. Faithfulness Results}\label{faithfulness-results}}
