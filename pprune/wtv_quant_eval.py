@@ -175,11 +175,11 @@ def run_eval(args):
     print(f"  {len(cache)} entries loaded")
 
     print(f"Loading {args.model} ({args.quant}) ...")
-    if args.quant == "int4":
+    if args.quant in ("int4", "fp4"):
         bnb_cfg = BitsAndBytesConfig(
             load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_use_double_quant=True,
+            bnb_4bit_quant_type="fp4" if args.quant == "fp4" else "nf4",
+            bnb_4bit_use_double_quant=args.quant != "fp4",
             bnb_4bit_compute_dtype=torch.float16,
         )
         model = AutoModelForCausalLM.from_pretrained(
@@ -268,7 +268,7 @@ def run_eval(args):
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model",          default="meta-llama/Llama-3.1-8B")
-    p.add_argument("--quant",          default="int4", choices=["int4", "int8"])
+    p.add_argument("--quant",          default="int4", choices=["int4", "fp4", "int8"])
     p.add_argument("--cache",          default="lb_results_base/ystar_cache_v3.pt")
     p.add_argument("--output",         default="lb_results_base/wtv_quant_int4.json")
     p.add_argument("--data_dir",       default="lb_data_raw/data")
