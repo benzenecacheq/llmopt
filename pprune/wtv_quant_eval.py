@@ -171,8 +171,17 @@ def get_quant_logits(
 def run_eval(args):
     cache_path = Path(args.cache)
     print(f"Loading cache: {cache_path}")
-    cache = torch.load(cache_path, map_location="cpu", weights_only=True)
+    cache = torch.load(cache_path, map_location="cpu", weights_only=False, mmap=True)
     print(f"  {len(cache)} entries loaded")
+
+    gen_cache: dict = {}
+    if args.gen_cache:
+        gen_cache_path = Path(args.gen_cache)
+        if gen_cache_path.exists():
+            gen_cache = json.loads(gen_cache_path.read_text())
+            print(f"  gen_cache: {len(gen_cache)} full-model generations loaded from {gen_cache_path}")
+        else:
+            print(f"  WARNING: gen_cache path not found: {gen_cache_path}")
 
     print(f"Loading {args.model} ({args.quant}) ...")
     if args.quant in ("int4", "fp4"):
@@ -235,16 +244,21 @@ def run_eval(args):
             wtv      = compute_wtv(log_p_full, logits_q)
 
             # F_out
-            answers = ex.get("answers") or ([ex["answer"]] if isinstance(ex.get("answer"), str) else ex.get("answer", [""]))
             gen_ids  = model.generate(
                 full_ids.to(args.device),
                 max_new_tokens=DATASET2MAXLEN.get(task, args.max_new_tokens),
                 do_sample=False,
+                temperature=1.0,
                 pad_token_id=tokenizer.eos_token_id,
             )
             gen_text   = tokenizer.decode(gen_ids[0, full_ids.shape[1]:], skip_special_tokens=True)
             ystar_text = tokenizer.decode(ystar_ids, skip_special_tokens=True)
-            fout       = qa_f1_score(gen_text, answers if isinstance(answers, list) else [answers])
+            full_gen   = gen_cache.get(cache_key, "")
+            if full_gen:
+                fout = qa_f1_score(gen_text, [full_gen])
+            else:
+                answers = ex.get("answers") or ([ex["answer"]] if isinstance(ex.get("answer"), str) else ex.get("answer", [""]))
+                fout = qa_f1_score(gen_text, answers if isinstance(answers, list) else [answers])
 
             task_res[str(idx)] = {"wtv": wtv, "fout": fout,
                                   "gen": gen_text[:200], "ref": ystar_text[:200]}
@@ -276,6 +290,8 @@ def parse_args():
     p.add_argument("--n",              type=int, default=100)
     p.add_argument("--max_new_tokens", type=int, default=128)
     p.add_argument("--device",         default="cuda")
+    p.add_argument("--gen_cache",      default="lb_results_base/gen_cache_full.json",
+                   help="JSON of full-model generated text {task|idx: text}; if set, F_out uses this as reference")
     return p.parse_args()
 
 
