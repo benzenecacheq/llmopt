@@ -1245,12 +1245,16 @@ def cache_key(task: str, idx: int) -> str:
 
 
 def get_from_cache(cache: dict, task: str, idx: int):
-    """Return (gen_tokens, log_p_full) from cache, or (None, None) if missing."""
+    """Return (gen_tokens, log_p_full) from cache, or (None, None) if missing.
+
+    log_p_full may be None for tokens-only caches; callers must recompute it.
+    """
     entry = cache.get(cache_key(task, idx))
     if entry is None:
         return None, None
     tokens     = entry["tokens"]                          # int64 (n_gen,)
-    log_p_full = entry["log_p_full"].float()              # float16 → float32
+    lp         = entry.get("log_p_full")
+    log_p_full = lp.float() if lp is not None else None  # float16 → float32
     return tokens, log_p_full
 
 

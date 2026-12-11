@@ -616,6 +616,8 @@ def run_merge_eval(
     device: str,
     ystar_cache: dict,
     start_idx: int = 0,
+    holdout_stride: int = 0,
+    is_holdout: bool = False,
     fraction: float = 0.65,
     budget: Optional[int] = None,
     trained_compressor=None,
@@ -678,6 +680,13 @@ def run_merge_eval(
         print(f"[{task}  {t_idx+1}/{n_tasks}]")
 
         for idx in range(start_idx, end_idx):
+            if holdout_stride > 0:
+                is_holdout_ex = (idx % holdout_stride == 0)
+                if is_holdout and not is_holdout_ex:
+                    continue
+                if not is_holdout and is_holdout_ex:
+                    continue
+
             ex = dataset[idx]
             question_text = ex.get("input", "").replace("NEWLINE_CHAR", "\n")
             prompt = template.format(
@@ -706,10 +715,13 @@ def run_merge_eval(
                 grand_done += n_methods
                 continue
 
-            # When eval_max_seq is set and prompt was actually truncated, recompute
-            # log_p_full from the capped prompt so reference matches input for all methods
+            # Recompute log_p_full when: (a) tokens-only cache (log_p_full is None),
+            # or (b) eval_max_seq truncated the prompt (reference must match input).
             original_len = min(full_ids.shape[1], max_seq_full)
-            if eval_max_seq is not None and full_ids_for_comp.shape[1] < original_len:
+            needs_recompute = (log_p_full is None) or (
+                eval_max_seq is not None and full_ids_for_comp.shape[1] < original_len
+            )
+            if needs_recompute:
                 log_p_full = get_comp_log_probs(
                     model, full_ids_for_comp, ystar.to(device), None, device)
 
@@ -933,8 +945,12 @@ def parse_args():
     p.add_argument("--budget",      type=int,   default=None,
                    help="Fixed token budget (overrides --fraction; fraction computed per-example)")
     p.add_argument("--n",           type=int,   default=20)
-    p.add_argument("--start_idx",   type=int,   default=0,
-                   help="First example index to evaluate (for held-out sets)")
+    p.add_argument("--start_idx",      type=int,   default=0,
+                   help="First example index to evaluate")
+    p.add_argument("--holdout_stride", type=int,   default=0,
+                   help="Evaluate only idx %% stride == 0 (holdout=True) or skip those (holdout=False)")
+    p.add_argument("--is_holdout",     action="store_true",
+                   help="When set with --holdout_stride, evaluate only the held-out examples")
     p.add_argument("--no_wtv",         action="store_true")
     p.add_argument("--no_fout",        action="store_true")
     p.add_argument("--no_gt",          action="store_true")
@@ -976,6 +992,8 @@ def main():
         output_path=Path(args.output),
         max_examples=args.n,
         start_idx=args.start_idx,
+        holdout_stride=args.holdout_stride,
+        is_holdout=args.is_holdout,
         device=device,
         ystar_cache=ystar_cache,
         fraction=args.fraction,

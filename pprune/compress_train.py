@@ -63,7 +63,7 @@ class RMSNorm(nn.Module):
 class CrossAttentionLayer(nn.Module):
     """Single cross-attention layer: queries attend to context, then FFN."""
 
-    def __init__(self, d: int, n_heads: int, ffn_mult: int = 4):
+    def __init__(self, d: int, n_heads: int, ffn_mult: int = 4, dropout: float = 0.0):
         super().__init__()
         assert d % n_heads == 0
         self.n_heads = n_heads
@@ -81,6 +81,7 @@ class CrossAttentionLayer(nn.Module):
         self.norm_q  = RMSNorm(d)
         self.norm_kv = RMSNorm(d)
         self.norm_ff = RMSNorm(d)
+        self.drop    = nn.Dropout(dropout)
 
     def forward(self, q: torch.Tensor, kv: torch.Tensor) -> torch.Tensor:
         # q: [B, K, d]   kv: [B, N, d]
@@ -90,17 +91,17 @@ class CrossAttentionLayer(nn.Module):
         q_n  = self.norm_q(q)
         kv_n = self.norm_kv(kv)
 
-        Q = self.q_proj(q_n).view(B, K, self.n_heads, self.d_head).transpose(1, 2)
+        Q  = self.q_proj(q_n).view(B, K, self.n_heads, self.d_head).transpose(1, 2)
         Kp = self.k_proj(kv_n).view(B, N, self.n_heads, self.d_head).transpose(1, 2)
         V  = self.v_proj(kv_n).view(B, N, self.n_heads, self.d_head).transpose(1, 2)
 
         attn = F.scaled_dot_product_attention(Q, Kp, V)
         attn = attn.transpose(1, 2).contiguous().view(B, K, d)
-        q = q + self.o_proj(attn)
+        q = q + self.drop(self.o_proj(attn))
 
-        # SwiGLU FFN
+        # SwiGLU FFN with dropout on residual
         h = self.norm_ff(q)
-        q = q + self.ff_down(F.silu(self.ff_gate(h)) * self.ff_up(h))
+        q = q + self.drop(self.ff_down(F.silu(self.ff_gate(h)) * self.ff_up(h)))
         return q
 
 
@@ -126,11 +127,15 @@ class PromptCompressor(nn.Module):
         n_layers:   int = 4,
         max_budget: int = 2048,
         max_seq:    int = 8192,
+        dropout:    float = 0.0,
     ):
         super().__init__()
         self.d_model    = d_model
         self.d_inner    = d_inner
+        self.n_heads    = n_heads
+        self.n_layers   = n_layers
         self.max_budget = max_budget
+        self.dropout_p  = dropout
 
         # Project LLM embeddings down to d_inner for cross-attention
         self.in_proj    = nn.Linear(d_model, d_inner, bias=False)
@@ -142,7 +147,8 @@ class PromptCompressor(nn.Module):
         self.query_slots = nn.Embedding(max_budget, d_inner)
 
         self.layers = nn.ModuleList([
-            CrossAttentionLayer(d_inner, n_heads) for _ in range(n_layers)
+            CrossAttentionLayer(d_inner, n_heads, dropout=dropout)
+            for _ in range(n_layers)
         ])
 
         # Project back up to d_model so the LLM receives the right dimension
@@ -258,16 +264,30 @@ def build_training_examples(
     default_max_seq_full: int,
     max_seq: int = 4096,
     start_idx: int = 0,
+    holdout_stride: int = 0,
+    is_holdout: bool = False,
 ):
-    """Return list of dicts, one per (task, idx), with everything pre-fetched."""
+    """
+    Return list of dicts, one per (task, idx), with everything pre-fetched.
+
+    holdout_stride > 0: when is_holdout=False, skip idx where idx % holdout_stride == 0
+                        when is_holdout=True,  keep  only idx where idx % holdout_stride == 0
+    """
     examples = []
     for task in tasks:
-        dataset = dataset_map.get(task, [])
+        dataset  = dataset_map.get(task, [])
         template = DATASET2PROMPT.get(task, "{context}{input}")
-        max_seq  = min(max_seq, max_seq_full.get(task, default_max_seq_full))
+        task_max = min(max_seq, max_seq_full.get(task, default_max_seq_full))
         end_idx  = min(start_idx + max_examples, len(dataset))
 
         for idx in range(start_idx, end_idx):
+            if holdout_stride > 0:
+                is_holdout_ex = (idx % holdout_stride == 0)
+                if is_holdout and not is_holdout_ex:
+                    continue
+                if not is_holdout and is_holdout_ex:
+                    continue
+
             key = cache_key(task, idx)
             if key not in ystar_cache or key not in logits_cache:
                 continue
@@ -280,7 +300,7 @@ def build_training_examples(
             full_ids = tokenizer.encode(
                 prompt, add_special_tokens=True, return_tensors="pt"
             )
-            full_ids = full_ids[:, -max_seq:]  # CPU tensor
+            full_ids = full_ids[:, -task_max:]
 
             ystar_tokens = ystar_cache[key]["tokens"]           # int64 [n_gen]
             lc = logits_cache[key]
@@ -313,6 +333,7 @@ def train(
     grad_accum: int = 1,
     start_epoch: int = 1,
     best_loss: float = float("inf"),
+    save_every: int = 1,
 ):
     model.eval()
     for p in model.parameters():
@@ -400,10 +421,17 @@ def train(
             flush=True,
         )
 
-        if avg_epoch < best_loss:
+        if save_every > 0 and epoch % save_every == 0:
+            _save(compressor, save_path, epoch=epoch, loss=avg_epoch)
+            if avg_epoch < best_loss:
+                best_loss = avg_epoch
+                print(f"  → saved best ({save_path})", flush=True)
+            else:
+                print(f"  → saved checkpoint ({save_path})", flush=True)
+        elif avg_epoch < best_loss:
             best_loss = avg_epoch
             _save(compressor, save_path, epoch=epoch, loss=avg_epoch)
-            print(f"  → saved best ({save_path})")
+            print(f"  → saved best ({save_path})", flush=True)
 
     model.gradient_checkpointing_disable()
     return best_loss
@@ -418,8 +446,11 @@ def _save(compressor, path: Path, epoch: int, loss: float):
         "config": {
             "d_model":    compressor.d_model,
             "d_inner":    compressor.d_inner,
+            "n_heads":    compressor.n_heads,
+            "n_layers":   compressor.n_layers,
             "max_budget": compressor.max_budget,
             "max_seq":    compressor.in_pos_emb.num_embeddings,
+            "dropout":    compressor.dropout_p,
         },
     }, path)
 
@@ -427,9 +458,11 @@ def _save(compressor, path: Path, epoch: int, loss: float):
 def load_compressor(path: Path, device: str = "cpu") -> PromptCompressor:
     ckpt = torch.load(path, map_location=device, weights_only=True)
     cfg  = dict(ckpt["config"])
-    # Backwards compat: infer max_seq from state dict if not saved in config
     if "max_seq" not in cfg:
         cfg["max_seq"] = ckpt["state_dict"]["in_pos_emb.weight"].shape[0]
+    cfg.setdefault("n_heads",  8)
+    cfg.setdefault("n_layers", 4)
+    cfg.setdefault("dropout",  0.0)
     comp = PromptCompressor(**cfg)
     comp.load_state_dict(ckpt["state_dict"])
     return comp
@@ -448,26 +481,30 @@ def parse_args():
     p.add_argument("--save",     default="compressors/compressor_f35.pt")
     p.add_argument("--tasks",    default=",".join(ENGLISH_TASKS))
     p.add_argument("--fraction",   type=float, default=0.35)
-    p.add_argument("--train_n",    type=int,   default=80,
-                   help="Examples per task for training (default 80; indices start_idx..start_idx+train_n)")
-    p.add_argument("--start_idx",  type=int,   default=0,
-                   help="First example index to use (default 0)")
-    p.add_argument("--n",          type=int,   default=100,
-                   help="Deprecated alias for --train_n; ignored if --train_n is set")
+    p.add_argument("--train_n",        type=int,   default=200,
+                   help="Max examples per task (use all available up to this)")
+    p.add_argument("--start_idx",      type=int,   default=0)
+    p.add_argument("--holdout_stride", type=int,   default=10,
+                   help="Hold out every Nth example (idx %% stride == 0). 0 = no holdout.")
+    p.add_argument("--n",              type=int,   default=None,
+                   help="Deprecated alias for --train_n")
     # Compressor architecture
     p.add_argument("--d_inner",    type=int, default=1024)
     p.add_argument("--n_heads",    type=int, default=8)
     p.add_argument("--n_layers",   type=int, default=4)
     p.add_argument("--max_budget", type=int, default=2048)
-    p.add_argument("--max_seq",    type=int, default=4096,
-                   help="Hard cap on prompt length (avoids OOM; must match extend_ystar_logits.py)")
+    p.add_argument("--max_seq",    type=int,   default=4096)
+    p.add_argument("--dropout",    type=float, default=0.1,
+                   help="Dropout on attention and FFN residuals")
     # Training
     p.add_argument("--lr",         type=float, default=1e-4)
     p.add_argument("--epochs",     type=int,   default=20)
     p.add_argument("--log_every",  type=int,   default=50)
-    p.add_argument("--grad_accum", type=int,   default=1,
-                   help="Gradient accumulation steps (effective batch = grad_accum × 1)")
-    p.add_argument("--resume",     default=None,
+    p.add_argument("--grad_accum",   type=int,   default=1)
+    p.add_argument("--weight_decay", type=float, default=0.01)
+    p.add_argument("--save_every",   type=int,   default=1,
+                   help="Save checkpoint every N epochs for reliable stop/resume (0 = only on best loss)")
+    p.add_argument("--resume",       default=None,
                    help="Resume training from this checkpoint path")
     return p.parse_args()
 
@@ -497,6 +534,8 @@ def main():
             with open(df) as f:
                 dataset_map[task] = [json.loads(l) for l in f if l.strip()]
 
+    train_n = args.n if args.n is not None else args.train_n
+
     examples = build_training_examples(
         tasks=tasks,
         dataset_map=dataset_map,
@@ -504,20 +543,22 @@ def main():
         logits_cache=logits_cache,
         tokenizer=tokenizer,
         fraction=args.fraction,
-        max_examples=args.train_n,
+        max_examples=train_n,
         max_seq_full=TASK_MAX_SEQ_FULL,
         default_max_seq_full=DEFAULT_MAX_SEQ_FULL,
         max_seq=args.max_seq,
         start_idx=args.start_idx,
+        holdout_stride=args.holdout_stride,
+        is_holdout=False,
     )
-    print(f"Training examples: {len(examples)}")
+    print(f"Training examples: {len(examples)}  (holdout_stride={args.holdout_stride})")
 
-    start_epoch = 1
+    start_epoch  = 1
     resumed_best = float("inf")
     if args.resume:
         print(f"Resuming from: {args.resume}")
         compressor = load_compressor(args.resume, device=device).to(device=device, dtype=torch.float32)
-        ckpt_meta = torch.load(args.resume, map_location="cpu", weights_only=True)
+        ckpt_meta  = torch.load(args.resume, map_location="cpu", weights_only=True)
         start_epoch  = ckpt_meta["epoch"] + 1
         resumed_best = ckpt_meta["loss"]
         print(f"  → epoch {ckpt_meta['epoch']}, loss {ckpt_meta['loss']:.4f}; continuing from epoch {start_epoch}")
@@ -528,13 +569,14 @@ def main():
             n_heads    = args.n_heads,
             n_layers   = args.n_layers,
             max_budget = args.max_budget,
-            max_seq    = args.max_seq + 100,  # +100 margin for y* prefix during TF
+            max_seq    = args.max_seq + 100,
+            dropout    = args.dropout,
         ).to(device=device, dtype=torch.float32)
     print(f"Compressor params: {compressor.n_params():,}")
 
     effective_steps = (len(examples) // args.grad_accum) * args.epochs
-    optimizer   = torch.optim.AdamW(
-        compressor.parameters(), lr=args.lr, weight_decay=0.01
+    optimizer = torch.optim.AdamW(
+        compressor.parameters(), lr=args.lr, weight_decay=args.weight_decay
     )
     scheduler   = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=effective_steps, eta_min=args.lr / 10
@@ -553,6 +595,7 @@ def main():
         grad_accum=args.grad_accum,
         start_epoch=start_epoch,
         best_loss=resumed_best,
+        save_every=args.save_every,
     )
     print(f"Training complete. Best WTV loss: {best_loss:.4f}")
 
