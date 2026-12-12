@@ -27,7 +27,7 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-from longbench_eval import qa_f1_score, load_task
+from longbench_eval import qa_f1_score, load_task, DATASET2SCORER
 
 # Constants from kl_faith_eval (inlined to avoid importing PCFG infrastructure)
 ENGLISH_TASKS = [
@@ -258,27 +258,32 @@ def run_eval(args):
             gen_text   = tokenizer.decode(gen_ids[0, full_ids.shape[1]:], skip_special_tokens=True)
             ystar_text = tokenizer.decode(ystar_ids, skip_special_tokens=True)
             full_gen   = gen_cache.get(cache_key, "")
+            answers = ex.get("answers") or ([ex["answer"]] if isinstance(ex.get("answer"), str) else ex.get("answer", [""]))
+            if not isinstance(answers, list):
+                answers = [answers]
             if full_gen:
                 fout = qa_f1_score(gen_text, [full_gen])
             else:
-                answers = ex.get("answers") or ([ex["answer"]] if isinstance(ex.get("answer"), str) else ex.get("answer", [""]))
-                fout = qa_f1_score(gen_text, answers if isinstance(answers, list) else [answers])
+                fout = qa_f1_score(gen_text, answers)
+            gt = DATASET2SCORER[task](gen_text, answers)
 
-            task_res[str(idx)] = {"wtv": wtv, "fout": fout,
+            task_res[str(idx)] = {"wtv": wtv, "fout": fout, "gt": gt,
                                   "gen": gen_text[:200], "ref": ystar_text[:200]}
             out_path.write_text(json.dumps(results))
-            print(f"  idx={idx:>3}  wtv={wtv:.4f}  fout={fout:.1f}", flush=True)
+            print(f"  idx={idx:>3}  wtv={wtv:.4f}  fout={fout:.1f}  gt={gt:.3f}", flush=True)
 
     print("\n=== Summary ===")
     for task in tasks:
         entries   = [v for v in results.get(task, {}).values() if isinstance(v, dict)]
         wtv_vals  = [e["wtv"]  for e in entries if "wtv"  in e]
         fout_vals = [e["fout"] for e in entries if "fout" in e]
+        gt_vals   = [e["gt"]   for e in entries if "gt"   in e]
         if not entries:
             continue
         print(f"  {task:<26}  n={len(entries)}"
-              + (f"  WTV={sum(wtv_vals)/len(wtv_vals):.4f}"   if wtv_vals  else "")
-              + (f"  F_out={sum(fout_vals)/len(fout_vals):.1f}" if fout_vals else ""))
+              + (f"  WTV={sum(wtv_vals)/len(wtv_vals):.4f}"     if wtv_vals  else "")
+              + (f"  F_out={sum(fout_vals)/len(fout_vals):.3f}" if fout_vals else "")
+              + (f"  GT={100*sum(gt_vals)/len(gt_vals):.1f}%"   if gt_vals   else ""))
 
     print(f"\nSaved -> {out_path}")
 
