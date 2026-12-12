@@ -194,6 +194,10 @@ def run_eval(args):
         model = AutoModelForCausalLM.from_pretrained(
             args.model, quantization_config=bnb_cfg, device_map=args.device,
         )
+    elif args.quant == "fp16":
+        model = AutoModelForCausalLM.from_pretrained(
+            args.model, torch_dtype=torch.float16, device_map=args.device,
+        )
     else:  # int8
         model = AutoModelForCausalLM.from_pretrained(
             args.model, load_in_8bit=True, device_map=args.device,
@@ -282,7 +286,7 @@ def run_eval(args):
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model",          default="meta-llama/Llama-3.1-8B")
-    p.add_argument("--quant",          default="int4", choices=["int4", "fp4", "int8"])
+    p.add_argument("--quant",          default="int4", choices=["int4", "fp4", "int8", "fp16"])
     p.add_argument("--cache",          default="lb_results_base/ystar_cache_v3.pt")
     p.add_argument("--output",         default="lb_results_base/wtv_quant_int4.json")
     p.add_argument("--data_dir",       default="lb_data_raw/data")
