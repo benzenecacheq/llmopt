@@ -1305,10 +1305,7 @@ beyond 100 words and to under 2 points at 441 words.  Beyond roughly 100 words,
 all methods --- including Streaming and Naive --- converge to similar
 \(F_{\text{out}}\) values, and the convergence is nearly complete at 35\%
 retention (spread of \textasciitilde3 points across all methods at 441 words,
-vs.\ 41 points at 7 words).  At long outputs the information bottleneck of
-compression itself dominates: no selection strategy can synthesize a faithful
-long-form summary from 35\% of the document's tokens, and coverage breadth
-matters as much as selection precision.  
+vs.\ 41 points at 7 words).  
 
 \pgfplotsset{
   outlen/.style={
@@ -1454,44 +1451,18 @@ divergence regardless of which tokens were retained.
 \label{fig:wtv-by-length}
 \end{figure}
 
-I would also add another paragraph to the effect that the WTV
-  finding is crucial here because the obvious argument to explain the f_out drop is that it's
-  inevitable that a longer response will have divergence at some point so it's unsurprising that the
-  various methods' f_out convergeas the length increases.  This rationale, while it seems logical, is
-  belied but the convergence we see in the WTV output.  It makes it clear that there is a real penalty
-  to the pruning and that the main reason short responses are better is that they have the full prefill
-  enrichment.
-
 The WTV pattern provides essential context for interpreting the \(F_{\text{out}}\)
-convergence.  The near-complete collapse of \(F_{\text{out}}\) differences at long
-outputs --- where Naive slightly surpasses SnapKV at 441 words --- invites an
-inevitable-divergence explanation: beyond a certain response length, any compressed
-model will fail to reproduce the exact wording, so method quality no longer
-discriminates.  Under this reading, the flatness of \(F_{\text{out}}\) at long
-lengths would indicate a genuine collapse of method differences.  WTV contradicts
-this interpretation.  At 375 words, SnapKV's distributional faithfulness is still
-$1.5\times$ better than Naive (0.112 vs.\ 0.166); the gap narrows but does not
-close.  If the \(F_{\text{out}}\) convergence reflected a true collapse, WTV would
-converge too --- but it does not.  The qualitative difference between
-enrichment-based and non-enrichment-based compression persists throughout; what
-changes is that \(F_{\text{out}}\) can no longer see it.  The main reason
-short-answer \(F_{\text{out}}\) is high for SnapKV and PyramidKV is that
-enrichment is in full effect for the first token, which dominates the word-overlap
-score; as enrichment dilutes over longer responses, \(F_{\text{out}}\) loses its
-signal even though the distributional advantage remains.
-
-The practical implication is direct. Post-prefill eviction cannot reduce
-TTFT, so any \(F_{\text{out}}\) advantage of SnapKV/PyramidKV is
-concentrated precisely where latency savings are least: short exact-lookup
-tasks where generation time is negligible and prefill dominates total cost.
-On long-form tasks --- where TPT savings compound --- Naive's long-form
-\(F_{\text{out}}\) matches or exceeds SnapKV and PyramidKV at 65\% retention
-(Figure~\ref{fig:fout-by-length}), while delivering a 63\% TTFT reduction
-(Table~\ref{tab:ttft}). SnapKV and PyramidKV lead meaningfully on WTV
-faithfulness (§5.2) and on short-form \(F_{\text{out}}\), but the case for
-their superiority on long-form generation tasks --- the workloads where
-compression saves the most time --- rests on WTV faithfulness rather than
-output-text similarity.
+convergence.
+One obvious rationalization for the convergence of \(F_{\text{out}}\) on long answers
+is that the probability of divergence from the uncompressed baseline increases
+with the length of the response so regardless of the exact method, any compressed
+model will fail to reproduce the same wording. WTV explicitly contradicts
+this rationalization because by teacher-forcing using the baseline, 
+it guarantees that all methods are calculated from the same response. So 
+while at short lengths the methods have widely differing WTV, the fact that all
+methods have nearly identical WTV around at 500 words with 35\% retention 
+demonstrates that the convergence
+is driven almost completely by the dilution of enrichment. 
 
 \hypertarget{selection-blind-spot}{%
 \subsection{7.3 The Selection Blind Spot}\label{selection-blind-spot}}
