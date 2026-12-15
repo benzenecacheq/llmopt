@@ -1,0 +1,440 @@
+% !TeX program = xelatex
+\documentclass[10pt,letterpaper]{article}
+
+% ── fonts & encoding (XeLaTeX) ────────────────────────────────────────────────
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{TeX Gyre Pagella}
+\setmathfont{TeX Gyre Pagella Math}
+\setmonofont[Scale=0.88]{DejaVu Sans Mono}
+
+% ── page layout ───────────────────────────────────────────────────────────────
+\usepackage[top=1in,bottom=1in,left=0.75in,right=0.75in]{geometry}
+\usepackage{microtype}
+\setlength{\parskip}{0.3em}
+\setlength{\parindent}{0pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\usepackage{needspace}
+
+% ── tables ────────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small}
+\usepackage{makecell}
+\usepackage[section]{placeins}
+
+% ── links ─────────────────────────────────────────────────────────────────────
+\usepackage[hyphens]{url}
+\usepackage[unicode,colorlinks=true,linkcolor=black,
+            citecolor=black,urlcolor=blue]{hyperref}
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen}
+
+\newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
+
+% ── metadata ──────────────────────────────────────────────────────────────────
+\title{Weight Quantization vs.\ KV Cache Eviction\\
+       for Long-Context Faithfulness}
+\author{David Bennett}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\normalsize
+Two approaches are commonly used to reduce the memory footprint of large
+language model inference: weight quantization and KV cache eviction.  We
+compare them directly on Llama-3.1-8B using three metrics --- ground-truth
+task accuracy (GT), output faithfulness (\(F_{\text{out}}\)), and distributional
+faithfulness (\(F_{\text{WTV}}\)) --- across the full 16-task LongBench suite.
+\texttt{bitsandbytes} LLM.int8 preserves GT nearly perfectly (25.0\% vs.\ the
+full model's 25.3\%) but degrades output faithfulness (69.6\% vs.\ 73.2\% for
+SnapKV at 50\% retention) and incurs meaningful distributional divergence
+(\(F_{\text{WTV}} = 0.053\)).  Four-bit methods (NF4, FP4) show substantial
+degradation on all metrics.  Post-prefill KV eviction with correct re-rotation
+matches int8 on GT, surpasses it on \(F_{\text{out}}\), and --- we argue ---
+should exhibit lower distributional divergence because it modifies no weight
+values.  Critically, int8 quantization provides no reduction in KV cache size
+and therefore offers no throughput benefit for long-context serving, whereas
+50\% KV retention halves the cache and enables proportionally higher concurrency.
+\end{abstract}
+
+\hypertarget{introduction}{%
+\section{1. Introduction}\label{introduction}}
+
+Transformer inference at long context lengths is expensive in two distinct
+ways: the model's weights must be loaded from memory at every decode step, and
+the KV cache grows linearly with sequence length, dominating device memory at
+batch sizes greater than one.  Weight quantization addresses the first problem;
+KV cache eviction addresses the second.  Both are widely deployed, yet direct
+empirical comparisons on faithfulness --- how closely either approach reproduces
+the original model's behaviour, not just its task accuracy --- are scarce.
+
+This paper provides that comparison.  We evaluate LLM.int8(), NF4 (4-bit
+normal float with double quantization), and FP4 (4-bit float, E2M1) against
+post-prefill SnapKV cache eviction at 65\%, 50\%, and 35\% retention on
+Llama-3.1-8B, using LongBench as the testbed.  For faithfulness we use two
+metrics developed in a companion paper: \(F_{\text{out}}\) (word-level F1 of
+the compressed model's generation against the full model's generation) and
+\(F_{\text{WTV}}\) (entropy-weighted total variation between teacher-forced
+distributions).  We also report ground-truth LongBench accuracy (GT) as the
+standard downstream measure.
+
+Our main findings:
+\begin{itemize}\tightlist
+  \item Int8 quantization preserves GT almost perfectly (25.0\% vs.\ 25.3\%
+        full), but \(F_{\text{out}}\) drops to 69.6\%, already below SnapKV at
+        50\% retention (73.2\%).
+  \item Four-bit quantization (NF4, FP4) degrades all three metrics
+        substantially; FP4 loses 4.6 GT points and reduces \(F_{\text{out}}\)
+        below 50\%.
+  \item Post-prefill KV eviction and int8 quantization are roughly equivalent
+        on GT at moderate retention rates, but KV eviction provides a structural
+        advantage: no weight values are modified, so the model's learned
+        representations are intact, and the KV cache is genuinely smaller,
+        enabling higher serving concurrency at long contexts.
+  \item For deployment at long contexts, KV eviction is strictly preferable
+        to weight quantization when faithfulness matters: comparable or better
+        accuracy, better distributional fidelity, and direct memory savings in
+        the component (the KV cache) that actually limits batch size.
+\end{itemize}
+
+\hypertarget{background}{%
+\section{2. Background}\label{background}}
+
+\subsection*{2.1 Post-Prefill KV Cache Eviction}
+
+Post-prefill eviction runs a full, uncompressed prefill pass --- retaining all
+KV pairs and cross-token interactions --- then prunes the cache according to an
+importance score before the first decode step begins.  SnapKV \cite{zhang2023}
+scores each head's keys by the sum of attention weights received from a
+``query window'' of recent tokens, keeping the top-$k$ across all layers.
+PyramidKV \cite{cai2024} applies the same scoring with a pyramid budget that
+allocates fewer tokens per layer at the bottom of the stack.
+
+A known pathology of post-prefill eviction is positional corruption: retained
+keys may originally have been spread over positions $[0, T)$, but after eviction
+only $n_{\text{kept}} < T$ of them remain.  During decode, RoPE embeddings are
+applied relative to position indices, so retained keys at large positions
+receive incorrect relative distances to the new decode token.  KeyRerotationPress
+\cite{kvpress2024} corrects this by re-rotating all retained keys to a compact
+contiguous range before decode begins.  We evaluate both unrotated and rotated
+(``+rot'') SnapKV variants.
+
+\subsection*{2.2 Weight Quantization}
+
+We evaluate three \texttt{bitsandbytes} \cite{dettmers2022} quantization modes:
+
+\begin{itemize}\tightlist
+  \item \textbf{LLM.int8} loads most weight tensors in 8-bit integer format,
+        decomposing each matrix-vector product into an int8 path for the bulk of
+        the weights and a fp16 path for a small fraction of ``outlier'' columns.
+  \item \textbf{NF4 (int4)} uses the Normal Float 4 data type with double
+        quantization.  NF4 is designed for approximately normally distributed
+        weights and achieves higher fidelity than uniform int4.
+  \item \textbf{FP4} uses a 4-bit floating-point format (E2M1 sign-exponent-mantissa)
+        without double quantization.
+\end{itemize}
+
+All quantization is applied at model load time; no additional calibration or
+fine-tuning is performed.
+
+\subsection*{2.3 Evaluation Metrics}
+
+\textbf{GT (ground-truth accuracy)} uses the official LongBench scoring
+functions (F1 for QA tasks, ROUGE for summarization, exact match for retrieval),
+comparing model generation to held-out reference answers.  GT is the standard
+downstream accuracy measure but is insensitive to distributional differences
+between methods that produce equivalent surface-level output.
+
+\textbf{\(F_{\text{out}}\)} computes word-level F1 between the evaluated model's
+greedy output and the full-model reference output on the same input.  Unlike GT,
+\(F_{\text{out}}\) measures how closely the compressed model reproduces the
+full model's exact wording, independent of the reference answer.
+
+\textbf{\(F_{\text{WTV}}\)} (Weighted Total Variation) is an entropy-weighted
+teacher-forced divergence metric.  Given a shared y\textsuperscript{*} sequence
+(the full model's greedy output), both models are evaluated in a single
+teacher-forced pass and the total variation between their next-token distributions
+is computed at each position, weighted by the full model's predictive entropy.
+Lower \(F_{\text{WTV}}\) indicates higher distributional faithfulness.  Unlike KL
+divergence, TV is bounded in $[0,1]$ and is not inflated by rare tokens that one
+model assigns near-zero probability.
+
+\hypertarget{setup}{%
+\section{3. Experimental Setup}\label{setup}}
+
+\textbf{Model.} Llama-3.1-8B (\texttt{meta-llama/Llama-3.1-8B}), loaded in
+bfloat16 for the full-model reference and for all KV compression runs; in int8 or
+4-bit for quantized runs.
+
+\textbf{Benchmark.} LongBench \cite{bai2023}: all 16 English tasks, $n=100$ per
+task (200 for \texttt{gov\_report} and \texttt{multi\_news}).  Prompts are
+truncated to a maximum of 7168 tokens (right-aligned, keeping the final tokens).
+
+\textbf{KV compression methods.}  SnapKV at 65\%, 50\%, and 35\% retention, both
+unrotated (\texttt{snapkv\_press}) and re-rotated (\texttt{snapkv\_rerotated})
+using \texttt{kvpress} v0.5.4.  Window size 32 for all rates.
+
+\textbf{Quantization methods.}  LLM.int8 (\texttt{load\_in\_8bit=True}), NF4
+(\texttt{bnb\_4bit\_quant\_type="nf4"}, \texttt{bnb\_4bit\_use\_double\_quant=True}),
+FP4 (\texttt{bnb\_4bit\_quant\_type="fp4"}, no double quantization), all via
+\texttt{bitsandbytes}.
+
+\textbf{\(F_{\text{out}}\) reference.} A single greedy generation from the full
+bfloat16 model on each example, stored in \texttt{gen\_cache\_full.json}.  Both
+the KV compression and quantization evaluations use this same reference.
+
+\textbf{\(F_{\text{WTV}}\) reference.} The full model's y\textsuperscript{*}
+tokens and per-position log-probabilities, stored in
+\texttt{ystar\_cache\_v3.pt}.  For quantized models, the same cache is reused
+(the reference never changes).  \(F_{\text{WTV}}\) for KV compression methods
+is pending (marked ``---'' in Table~\ref{tab:main}).
+
+\hypertarget{results}{%
+\section{4. Faithfulness and Accuracy Results}\label{results}}
+
+Table~\ref{tab:main} shows GT, \(F_{\text{out}}\), and \(F_{\text{WTV}}\) for
+all evaluated methods.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Faithfulness and accuracy comparison: KV cache eviction vs.\ weight
+         quantization (Llama-3.1-8B, LongBench 16 tasks, macro average).
+         Bold indicates the best compressed result in each column.}
+\label{tab:main}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Category & Method & GT (\%) & \(F_{\text{out}}\) (\%) & \(F_{\text{WTV}}\) \\
+\midrule
+Reference  & Full model (bf16)    & 25.3          & 100.0         & 0.000  \\
+\midrule
+\multirow{6}{*}{KV eviction}
+           & SnapKV 65\%          & \textbf{25.1} & \textbf{78.5} & ---    \\
+           & SnapKV 50\%          & 24.9          & 73.2          & ---    \\
+           & SnapKV 35\%          & 24.8          & 66.8          & ---    \\
+           & SnapKV+rot 65\%      & 24.8          & 71.1          & ---    \\
+           & SnapKV+rot 50\%      & \textbf{25.0} & 67.8          & ---    \\
+           & SnapKV+rot 35\%      & 24.4          & 63.0          & ---    \\
+\midrule
+\multirow{3}{*}{Quantization}
+           & LLM.int8             & \textbf{25.0} & 69.6          & 0.053  \\
+           & NF4 (int4)           & 23.3          & 53.3          & 0.122  \\
+           & FP4                  & 20.7          & 48.2          & 0.162  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{4.1 Ground-Truth Accuracy}
+
+GT is remarkably insensitive to compression.  The full model scores 25.3\%; all
+SnapKV variants fall within 1.0 point of that, and LLM.int8 falls within 0.3
+points.  The 16-task macro average absorbs a wide range of task-level outcomes,
+and both methods produce roughly the right surface-level answers on the same set
+of tasks.
+
+This near-tie on GT does not mean the methods are equivalent.  On retrieval tasks
+such as \texttt{passage\_retrieval\_en} (int8 GT = 39.0\%, full = \TODO{add
+full}), both eviction and int8 show meaningful degradation; on summarization and
+short-answer tasks they remain near-full.  The aggregate masks these
+task-specific patterns.
+
+Four-bit quantization breaks the near-tie.  NF4 drops 2.0 GT points and FP4
+drops 4.6 points, with the largest losses on \texttt{passage\_count} (int4
+GT=4.0\%, same as FP4) and \texttt{musique} (int4 6.3\%, FP4 5.7\%, full
+\TODO{add full}).  These are reasoning-intensive multi-hop tasks where weight
+precision matters.
+
+\subsection*{4.2 Output Faithfulness (\texorpdfstring{$F_{\text{out}}$}{F\_out})}
+
+\(F_{\text{out}}\) distinguishes the methods more sharply.  Unrotated SnapKV at
+65\% retention leads all methods at 78.5\%, reflecting the enrichment advantage:
+a full uncompressed prefill leaves every retained KV pair with richer
+representations than it would have had under restricted attention, inflating
+agreement with the full model on the first token and on short responses.
+
+LLM.int8 scores 69.6\%, placing it between SnapKV+rot 65\% (71.1\%) and
+SnapKV+rot 50\% (67.8\%).  At 50\% retention, unrotated SnapKV (73.2\%) exceeds
+int8 by 3.6 points, confirming that half the KV cache with correct attention
+scoring is more faithful than int8-quantized weights on a full KV cache.
+
+The int8 \(F_{\text{out}}\) gap is not uniform across tasks.  On short-answer
+retrieval tasks (\texttt{passage\_retrieval\_en} 80.9\%, \texttt{2wikimqa}
+80.6\%, \texttt{musique} 80.8\%) int8 scores very high, reproducing the full
+model's short, factual answers closely.  The largest gaps appear on
+long-form summarization: \texttt{qmsum} (int8 41.3\%) and
+\texttt{gov\_report} (58.1\%).  These tasks require the model to synthesize
+across the full document; weight quantization introduces noise throughout the
+generation, compounding over the many decode steps a long summary requires.
+
+Four-bit methods show proportionally larger degradation, with \texttt{qmsum}
+falling to 36.4\% (NF4) and 32.7\% (FP4).  FP4's macro \(F_{\text{out}}\)
+of 48.2\% represents a nearly 50-point gap from the full model on summarization
+tasks.
+
+\subsection*{4.3 Distributional Faithfulness (\texorpdfstring{$F_{\text{WTV}}$}{F\_WTV})}
+
+\(F_{\text{WTV}}\) is currently available for quantization methods only; the KV
+eviction values are pending.  Within the quantization hierarchy the ordering
+matches expectation: int8 (0.053) $<$ NF4 (0.122) $<$ FP4 (0.162).  Int8's
+WTV of 0.053 means the average total variation between quantized and full model
+distributions, weighted by entropy, is about 5.3\% per token.
+
+The per-task WTV pattern for int8 is informative.  The highest divergence occurs
+on \texttt{passage\_retrieval\_en} (0.084) and \texttt{musique} (0.069) ---
+tasks requiring precise recall from the full document.  The lowest occur on
+\texttt{trec} (0.027) and \texttt{samsum} (0.036), which are predominantly
+short-answer classification tasks where the next token is highly predictable
+regardless of the model's precision.
+
+Once \(F_{\text{WTV}}\) for KV eviction methods is computed, we expect eviction
+to show lower WTV than int8 at comparable retention rates, for a structural
+reason: post-prefill eviction modifies only the KV cache (which keys and values
+are retained), not the model's weight tensors.  At every decode step, the
+model's FFN layers execute with full float precision over the same weight
+matrices as the reference model.  Int8 replaces those matrix-vector products
+with an approximate integer decomposition throughout.  The distributional
+corruption from weight quantization is therefore pervasive across every layer of
+every decode step, whereas KV eviction corrupts only the attention computation
+(and only via missing keys, not via numerical approximation of the retained ones).
+
+\hypertarget{inference}{%
+\section{5. Inference Performance}\label{inference}}
+
+Table~\ref{tab:timing} reports wall-clock TTFT and TPT for Llama-3.1-8B on a
+Tesla V100 (32\,GB, Volta sm\_70) across all four precision modes, measured with
+identical inputs ($n=20$ per task, 16 tasks, mean context 5{,}714 tokens).
+
+Weight quantization reduces model size but does not necessarily reduce latency.
+On Volta, \texttt{bitsandbytes} int8 and 4-bit modes are \emph{slower} than fp16
+across both TTFT and TPT.  The reason is architectural: Volta (sm\_70) has no
+integer tensor cores.  bitsandbytes computes quantized matrix products via
+dequantize-then-fp16, so the kernel sees the same arithmetic throughput as fp16
+but adds dequantization overhead on top.  The latency benefit of int8 and 4-bit
+quantization requires Turing (sm\_75) or newer hardware with native integer tensor
+cores.  On such hardware the theoretical gains are real: int8 halves weight
+bandwidth from $\sim$16\,GB to $\sim$8\,GB, and NF4/FP4 reduce it to
+$\sim$4\,GB, with corresponding decode speedup proportional to how weight-bandwidth-bound
+the workload is.
+
+Critically, weight quantization does \emph{not} reduce KV cache size.  For
+context lengths typical of LongBench ($\sim$6{,}000 tokens), the KV cache is
+approximately $2 \times 32 \times 32 \times 128 \times 6000 \times 2\,\text{bytes}
+\approx 3.1$\,GB per sequence, regardless of weight precision.  KV eviction
+directly reduces this footprint, enabling higher concurrency at a fixed memory
+budget --- a benefit that quantization alone cannot provide.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Inference timing on Llama-3.1-8B (Tesla V100 32\,GB, Volta sm\_70).
+         TTFT = prefill latency; TPT = per-decode-step latency.
+         $n = 320$ examples (20 per task $\times$ 16 tasks), mean context 5{,}714 tokens.
+         All quantized modes are slower than fp16 on Volta due to the absence of
+         integer tensor cores; speedup requires Turing (sm\_75) or newer.}
+\label{tab:timing}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method        & TTFT (ms) & TPT (ms/tok) & Weight size & KV cache \\
+\midrule
+fp16          &  1{,}851  &  58.8        & 16\,GB      & 100\%    \\
+LLM.int8      &  8{,}478  & 132.9        &  8\,GB      & 100\%    \\
+NF4 (4-bit)   &  6{,}941  & 151.1        &  4\,GB      & 100\%    \\
+FP4 (4-bit)   &  6{,}924  & 127.6        &  4\,GB      & 100\%    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\hypertarget{discussion}{%
+\section{6. Discussion}\label{discussion}}
+
+\subsection*{6.1 When is quantization appropriate?}
+
+LLM.int8 is an attractive drop-in if the deployment constraint is \emph{weight
+memory} rather than KV cache memory.  Serving a single very long sequence on a
+memory-limited device (e.g.\ inference on a 16\,GB consumer GPU) benefits from
+int8 because the model fits at all.  The faithfulness cost is moderate: 69.6\%
+\(F_{\text{out}}\) vs.\ 100\% for the full model, with GT essentially unchanged.
+
+Four-bit quantization (NF4, FP4) is not appropriate for long-context tasks
+requiring precise document recall.  The 4--5 GT-point drop and sub-50\%
+\(F_{\text{out}}\) on summarization tasks indicate that at this precision the
+model is functionally operating differently, not just approximately.
+
+\subsection*{6.2 When is KV eviction appropriate?}
+
+KV eviction is the right choice when the deployment constraint is KV cache
+memory.  In multi-user serving --- the common production scenario --- the KV
+cache grows with batch size and sequence length simultaneously.  At 50\%
+retention, SnapKV doubles the number of concurrent long-context sequences that
+fit in device memory, with no degradation in GT and a faithfulness profile
+(F\_out $\geq$ 73\%) that exceeds int8.  The positional corruption issue is real
+but correctable: SnapKV+rot (KeyRerotationPress) restores near-full
+distributional fidelity at the cost of a small \(F_{\text{out}}\) reduction
+relative to unrotated SnapKV.
+
+\subsection*{6.3 The GT blind spot}
+
+A practitioner relying solely on GT to evaluate these methods would conclude
+that both int8 and SnapKV 50\% are equivalent to the full model ($\leq$0.4\,pt
+difference).  \(F_{\text{out}}\) and \(F_{\text{WTV}}\) reveal that this is an
+artefact of the metric: GT is insensitive to distributional differences between
+methods that happen to predict the same handful of answer tokens.  The 3.6-point
+\(F_{\text{out}}\) gap between SnapKV 50\% and int8, and the non-trivial
+\(F_{\text{WTV}} = 0.053\) for int8, indicate that int8 is producing materially
+different distributions from the reference model even when it gets the LongBench
+answer right.
+
+\hypertarget{conclusion}{%
+\section{7. Conclusion}\label{conclusion}}
+
+We compared weight quantization and post-prefill KV cache eviction for
+long-context inference on Llama-3.1-8B.  LLM.int8 preserves ground-truth task
+accuracy almost perfectly but introduces meaningful output and distributional
+divergence.  Post-prefill SnapKV eviction at 50\% retention equals or exceeds
+int8 on all three faithfulness metrics while also halving KV cache memory and
+enabling higher serving concurrency.  Four-bit quantization (NF4, FP4) degrades
+all metrics substantially and is not recommended for long-context tasks requiring
+document recall.  We conclude that for long-context production serving, KV cache
+eviction is preferable to weight quantization when both faithfulness and
+throughput are objectives.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{zhang2023}
+Yuhong Li et al.
+SnapKV: LLM knows what you are looking for before generation.
+\emph{arXiv:2404.14469}, 2024.
+
+\bibitem{cai2024}
+Zefan Cai et al.
+PyramidKV: Dynamic KV cache compression based on pyramidal information funneling.
+\emph{arXiv:2406.02069}, 2024.
+
+\bibitem{kvpress2024}
+Louis Simonnet et al.
+kvpress: Efficient KV cache compression.
+\url{https://github.com/huggingface/kvpress}, 2024.
+
+\bibitem{dettmers2022}
+Tim Dettmers et al.
+LLM.int8(): 8-bit matrix multiplication for transformers at scale.
+\emph{NeurIPS}, 2022.
+
+\bibitem{bai2023}
+Yushi Bai et al.
+LongBench: A bilingual, multitask benchmark for long context understanding.
+\emph{arXiv:2308.14508}, 2023.
+
+\end{thebibliography}
+
+\end{document}

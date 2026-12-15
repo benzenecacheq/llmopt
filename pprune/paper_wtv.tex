@@ -1376,22 +1376,29 @@ matters as much as selection precision.
 
 The WTV panels show the complementary
 picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
-in full effect), while Random eviction is 3--4$\times$ worse at the same lengths
-(0.037--0.041 vs.\ 0.009--0.010 for Snap/Pyr at 7 words), narrowing to
-$\sim$1.3$\times$ beyond 300 words.  The mechanism is dilution: as generation
-proceeds, newly decoded tokens accumulate in the KV cache alongside the
-compressed prompt entries.  By step $t$, the cache holds $n_{\text{kept}}$
-prompt tokens and $t$ generated tokens; once $t \gg n_{\text{kept}}$, attention
-is dominated by the model's own prior outputs rather than the enriched prompt
-context, and the quality difference between intelligent and random prompt
-selection matters less.  Naive is nearly flat across the full length
-distribution, confirming that truncation has no enrichment benefit.  The WTV
-drop in the final bin (\textasciitilde441 words) is a task-composition effect:
-those examples are drawn almost entirely from GovReport and MultiNews, whose
-longest outputs consist of formulaic long-form prose where both models tend to
-produce similarly structured text regardless of what was compressed, yielding
-lower per-step distributional divergence than the shorter long-form outputs in
-the preceding bin.
+in full effect).  Random eviction is 3--4$\times$ worse at the same lengths
+but narrows to $\sim$1.3$\times$ beyond 300 words.  
+The WTV increase with output length reflects progressive enrichment loss.
+
+SnapKV's compressed cache retains the tokens most attended during prefill,
+giving the compressed model a close approximation to the full model for
+predicting early generated tokens --- the response's framing and main points
+are captured by the top-attended entries.  As generation deepens, subsequent
+tokens require more precise document recall: specific figures, quoted phrases,
+structural details that were not in the top-attended set.  The full model,
+retaining the complete document representation, produces more confident
+distributions over these tokens while the compressed model must rely on its enriched
+but incomplete cache and the distributional gap widens over steps.  
+
+Naive, which never benefited from enrichment, is nearly flat across all output lengths
+--- the flatness is the control that isolates enrichment as the driver.  The WTV drop
+in the final bin (\textasciitilde441 words, ${\approx}600$ tokens) is consistent
+with teacher-forced dilution: all five methods drop by 15--24\% from the
+preceding bin, including Naive, which has no enrichment to lose.  The common
+mechanism is that by ${\sim}600$ generated tokens the shared y\textsuperscript{*}
+context represents a growing fraction of the conditioning signal for both models,
+pulling their distributions toward the same dominant context and reducing
+divergence regardless of which tokens were retained.
 
 
 \begin{figure}[H]
@@ -1446,6 +1453,32 @@ the preceding bin.
 \caption{$F_{\text{WTV}}$ by full-model output length (Llama-3.1-8B, 16 tasks, $n \approx 155$/bin).}
 \label{fig:wtv-by-length}
 \end{figure}
+
+I would also add another paragraph to the effect that the WTV
+  finding is crucial here because the obvious argument to explain the f_out drop is that it's
+  inevitable that a longer response will have divergence at some point so it's unsurprising that the
+  various methods' f_out convergeas the length increases.  This rationale, while it seems logical, is
+  belied but the convergence we see in the WTV output.  It makes it clear that there is a real penalty
+  to the pruning and that the main reason short responses are better is that they have the full prefill
+  enrichment.
+
+The WTV pattern provides essential context for interpreting the \(F_{\text{out}}\)
+convergence.  The near-complete collapse of \(F_{\text{out}}\) differences at long
+outputs --- where Naive slightly surpasses SnapKV at 441 words --- invites an
+inevitable-divergence explanation: beyond a certain response length, any compressed
+model will fail to reproduce the exact wording, so method quality no longer
+discriminates.  Under this reading, the flatness of \(F_{\text{out}}\) at long
+lengths would indicate a genuine collapse of method differences.  WTV contradicts
+this interpretation.  At 375 words, SnapKV's distributional faithfulness is still
+$1.5\times$ better than Naive (0.112 vs.\ 0.166); the gap narrows but does not
+close.  If the \(F_{\text{out}}\) convergence reflected a true collapse, WTV would
+converge too --- but it does not.  The qualitative difference between
+enrichment-based and non-enrichment-based compression persists throughout; what
+changes is that \(F_{\text{out}}\) can no longer see it.  The main reason
+short-answer \(F_{\text{out}}\) is high for SnapKV and PyramidKV is that
+enrichment is in full effect for the first token, which dominates the word-overlap
+score; as enrichment dilutes over longer responses, \(F_{\text{out}}\) loses its
+signal even though the distributional advantage remains.
 
 The practical implication is direct. Post-prefill eviction cannot reduce
 TTFT, so any \(F_{\text{out}}\) advantage of SnapKV/PyramidKV is

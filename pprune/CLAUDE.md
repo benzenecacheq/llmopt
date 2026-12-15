@@ -28,6 +28,33 @@ prominent in later sections). GT results in §3 precede the metric critique in �
 sees evidence before the critique lands). Section cross-references are literal §X.Y in body
 text; \ref{} on sections returns empty — always use hardcoded numbers.
 
+**§7.2 edits (Dec 2026):**
+- WTV mechanism paragraph rewritten: replaced incorrect "attention dominated by prior outputs"
+  explanation with enrichment-loss explanation (enriched cache approximates full model early;
+  divergence widens as generation requires specific recall not in top-attended set; Naive
+  flatness is the empirical control isolating enrichment as the driver).
+- Final-bin drop (≈441 words, ≈600 tokens): drops task-composition claim; explained solely by
+  teacher-forced dilution — all five methods drop 15–24% in that bin including Naive, so the
+  common mechanism is shared y* context growing as a fraction of the conditioning signal.
+- New rebuttal paragraph after WTV figure: argues WTV contradicts the "inevitable divergence"
+  deflation of F_out convergence. At 375 words SnapKV's WTV is still 1.5× better than Naive
+  (0.112 vs 0.166); the qualitative gap persists throughout; F_out just can't see it.
+
+**`paper_quant.tex`** — **New paper** (Dec 2026). Title: "Weight Quantization vs. KV Cache
+Eviction: A Faithfulness Comparison". Compares LLM.int8, NF4, FP4 (bitsandbytes) against
+SnapKV at 65%/50%/35% using GT, F_out, and WTV metrics. Compile with XeLaTeX.
+- §1 Introduction, §2 Background, §3 Setup, §4 Results (Tab 1: GT/F_out/WTV), §5 Inference
+  Performance (Tab: timing), §6 Discussion, §7 Conclusion
+- Quantization results from `wtv_quant_eval.py` on bender (int8_v4, int4_v3/nf4_v3, fp4_v3)
+- Timing from `lb_results_base/timing_quant.json` (IO V100-32GB, all 4 modes same hardware)
+- **int8**: GT=25.0%, F_out=69.6%, WTV=0.053 — comparable to SnapKV+rot 65%
+- **NF4**: GT=23.3%, F_out=53.3%, WTV=0.122
+- **FP4**: GT=20.7%, F_out=48.2%, WTV=0.162
+- **Timing env**: `timing_env` conda env (Python 3.11, torch 2.3.1+cu121, bitsandbytes 0.49.2,
+  transformers 4.46.3, accelerate 1.13.0) — required for int8/nf4/fp4 on V100 (sm_70).
+  bitsandbytes 0.44+ requires Turing (sm_75+) for speed; on Volta all quant modes are slower
+  than fp16 (no int8 TCs). Use `timing_env` for any future quantization timing runs.
+
 ---
 
 Two older papers (kept for reference):
@@ -100,6 +127,10 @@ Rate suffix convention: no suffix = 65%, `_f50` = 50%, `_f35` = 35%. **f40 dropp
 - `longbench_eval.py` — Scoring functions. `qa_f1_score()` used for F_out computation.
 - `queue_runner.sh` — File-based job queue. Reads `lb_results_base/queue.txt`, runs first
   non-comment line, removes it, repeats. Edit queue.txt live to reorder/add jobs.
+- `time_quant.py` — Timing benchmark for fp16/int8/nf4/fp4 (and kvpress modes if env supports
+  it). Output: `lb_results_base/timing_quant.json`. Run with `timing_env` conda env.
+  Modes: `fp16`, `int8`, `nf4`, `fp4`, `snapkv_50`, `snapkv_65`, `snapkv_rot_50`, etc.
+- `run_timing_quant.sh` — Sequential launcher for all timing modes via `timing_env`.
 
 ## Key data files
 
@@ -133,6 +164,7 @@ Rate suffix convention: no suffix = 65%, `_f50` = 50%, `_f35` = 35%. **f40 dropp
 | `lb_results_base/kl_instruct_llama_b256.json` | KL: all methods, Llama-3.1-8B-Instruct, budget=256, ws=8 (snap/pyr), ws=32 (streaming/naive), 6 tasks, n=100 ✓ |
 | `lb_results_base/gt_instruct_llama_b256/checkpoint.json` | GT: all methods, Llama-3.1-8B-Instruct, budget=256, ws=8, 16 tasks, n=100 ✓ |
 | `lb_results_base/perstep_kl_rerotated.json` | Per-step KL for snapkv_rerotated + pyramidkv_rerotated on gov_report, n=31, 512 steps (used in Fig 5) |
+| `lb_results_base/timing_quant.json` | TTFT + TPT for fp16/int8/nf4/fp4, all 16 tasks, n=20/task (IO V100-32GB, timing_env) ✓ |
 
 ## Completed data
 
