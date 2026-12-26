@@ -1337,14 +1337,12 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
 
 
-\textbf{Table A3a. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row.
-$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
+\textbf{Tables A3a--A3b. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct (higher is better). ``Full'' is the reference; \(\dag\) = low full-context score. Bold = best per row. $n = 100$ per task.}
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table A3a. Llama-3.1-8B-Instruct, $b$=256.}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -1371,14 +1369,12 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{table}
 
 
-\textbf{Table A3b. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row. $n = 100$ per task.
-\(\dag\) = low full-context score; results noisier.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table A3b. Llama-3.1-8B-Instruct, $b$=1024.}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -1406,15 +1402,12 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 
 
 
-\textbf{Table A4a. Ground-truth accuracy (\%) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row.
-$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
+\textbf{Tables A4a--A4b. Ground-truth accuracy (\%) per task, Mistral-7B-Instruct-v0.3 (higher is better). ``Full'' is the reference; \(\dag\) = low full-context score. Bold = best per row. $n = 100$ per task.}
 
-\nopagebreak
 \begin{table}[H]
 \centering
 \small
+\caption*{Table A4a. Mistral-7B-Instruct-v0.3, $b$=256.}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -1441,14 +1434,12 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{table}
 
 
-\textbf{Table A4b. Ground-truth accuracy (\%) per task,
-Mistral-7B-Instruct-v0.3, budget = 1024 tokens (higher is better).
-Full = uncompressed model. Bold = best compressed method per row.
-\dag{}Long-context task. $n = 100$ per task.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table A4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -1660,12 +1651,12 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table}
 
-\textbf{Table B3a. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (lower is better). Bold = best per row.}
+\textbf{Tables B3a--B3b. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct (lower is better). Bold = best per row. $n = 100$ per task.}
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table B3a. Llama-3.1-8B-Instruct, $b$=256.}
 \caption*{Table B3a. Llama-3.1-8B-Instruct, $b$=256.}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -1692,12 +1683,12 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \end{tabular}
 \end{table}
 
-\textbf{Table B3b. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (lower is better). Bold = best per row.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table B3b. Llama-3.1-8B-Instruct, $b$=1024.}
 \caption*{Table B3b. Llama-3.1-8B-Instruct, $b$=1024.}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -1724,12 +1715,12 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \end{tabular}
 \end{table}
 
-\textbf{Table B4a. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (lower is better). Bold = best per row.}
+\textbf{Tables B4a--B4b. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3 (lower is better). Bold = best per row. $n = 100$ per task.}
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table B4a. Mistral-7B-Instruct-v0.3, $b$=256.}
 \caption*{Table B4a. Mistral-7B-Instruct-v0.3, $b$=256.}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -1756,12 +1747,12 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \end{tabular}
 \end{table}
 
-\textbf{Table B4b. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
-budget = 1024 tokens (lower is better). Bold = best per row.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table B4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
 \caption*{Table B4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -1976,15 +1967,12 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
 
 
-\textbf{Table C3a. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output, not ground-truth answers. Bold = best per row.
-$n = 100$ per task.}
+\textbf{Tables C3a--C3b. Output faithfulness ($F_{\text{out}}$, \%) per task, Llama-3.1-8B-Instruct (higher is better). Scores measure agreement with the full-context output. Bold = best per row. $n = 100$ per task.}
 
-\nopagebreak
 \begin{table}[H]
 \centering
 \small
+\caption*{Table C3a. Llama-3.1-8B-Instruct, $b$=256.}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Task & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -2011,13 +1999,12 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{table}
 
 
-\textbf{Table C3b. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output. Bold = best per row. $n = 100$ per task.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table C3b. Llama-3.1-8B-Instruct, $b$=1024.}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Task & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -2044,15 +2031,12 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{table}
 
 
-\textbf{Table C4a. Output Faithfulness (F\textsubscript{out}, \%) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output, not ground-truth answers. Bold = best per row.
-$n = 100$ per task.}
+\textbf{Tables C4a--C4b. Output faithfulness ($F_{\text{out}}$, \%) per task, Mistral-7B-Instruct-v0.3 (higher is better). Scores measure agreement with the full-context output. Bold = best per row. $n = 100$ per task.}
 
-\nopagebreak
 \begin{table}[H]
 \centering
 \small
+\caption*{Table C4a. Mistral-7B-Instruct-v0.3, $b$=256.}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Task & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -2079,13 +2063,12 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{table}
 
 
-\textbf{Table C4b. Output Faithfulness (\%) per task, Mistral-7B-Instruct-v0.3,
-budget = 1024 tokens (higher is better). Bold = best per row.
-$n = 100$ per task.}
+
 
 \begin{table}[H]
 \centering
 \small
+\caption*{Table C4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Task & Naive & Streaming & SnapKV & Pyr & Random\\
@@ -2111,6 +2094,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table}
 
+\clearpage
 \section{Appendix D: Gap Geometry Schematic}\label{appendix-gap-geometries}
 
 Here is a graphical representation of the gap geometries used in (Table~\ref{tab:t2}).  
