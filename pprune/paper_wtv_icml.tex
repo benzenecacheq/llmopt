@@ -287,7 +287,7 @@ Full       & 23.6 & 23.6 & 23.6 & 32.8 & 32.8\\
 Tables~\ref{tab:gt-allrates} and~\ref{tab:gt-allrates-mistral} show macro-averaged scores
 across all rates on both models; for the base model columns show the fraction of the KV cache
 retained (35\%, 50\%, 65\%), while for the instruct variants columns show absolute token 
-budgets ($b$=256 and $b$=1024). Per-task breakdowns for all rates appear in Appendix~B.
+budgets ($b$=256 and $b$=1024). Per-task breakdowns for all rates appear in Appendix~A.
 
 These are the numbers that support the claim that compression is nearly free.
 On Llama, SnapKV and PyramidKV at 65\% retention score 25.0 and 25.1 --- matching
@@ -433,7 +433,7 @@ Results}\label{output-faithfulness-results}}
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{out}}\), Llama-3.1-8B (higher is better; Appendix~D)}
+\caption{Mean \(F_{\text{out}}\), Llama-3.1-8B (higher is better; Appendix~C)}
 \label{tab:t4}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -453,7 +453,7 @@ Random     & 49.9 & 55.3 & 61.1 & 58.0 & 67.7\\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{out}}\), Mistral-7B-v0.3 (higher is better; Appendix~D)}
+\caption{Mean \(F_{\text{out}}\), Mistral-7B-v0.3 (higher is better; Appendix~C)}
 \label{tab:t4-mistral}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -496,7 +496,7 @@ at 35\%, while short-answer tasks score 86.7\%.
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{WTV}}\), Llama-3.1-8B (lower is better; Appendix~C)}
+\caption{Mean \(F_{\text{WTV}}\), Llama-3.1-8B (lower is better; Appendix~B)}
 \label{tab:t3}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -516,7 +516,7 @@ Random     & 0.107 & 0.082 & 0.061 & 0.275 & 0.191\\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{WTV}}\), Mistral-7B-v0.3 (lower is better; Appendix~C)}
+\caption{Mean \(F_{\text{WTV}}\), Mistral-7B-v0.3 (lower is better; Appendix~B)}
 \label{tab:t3-mistral}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -1146,8 +1146,974 @@ Models. In \emph{Advances in Neural Information Processing Systems
 
 \clearpage
 \appendix
+\onecolumn
 
-\section{Appendix A: Gap Geometry Schematic}\label{appendix-gap-geometries}
+\section{Appendix A: Ground-Truth Accuracy --- Per-Task
+Results}\label{appendix-a-ground-truth-accuracy-per-task-results}
+
+\textbf{Tables A1a--A1c. Ground-truth accuracy per task, Llama-3.1-8B
+(higher is better). Bold = best compressed method per row; ``Full'' is
+the reference.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A1a. 65\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 6.4 & 4.9 & 5.7 & 5.6 & 5.5 & \textbf{6.6}\\
+    Qasper\dag & 12.7 & 10.2 & 9.5 & 11.3 & \textbf{11.8} & 10.7\\
+    MultifieldQA & 27.8 & 27.0 & 26.3 & \textbf{30.2} & 29.4 & 30.1\\
+    HotpotQA\dag & 11.2 & 9.6 & 9.0 & 9.9 & \textbf{10.2} & 9.7\\
+    2WikiMQA\dag & 13.7 & 12.6 & 14.1 & 13.9 & 13.7 & \textbf{14.5}\\
+    MuSiQue\dag & 7.3 & 7.0 & 5.8 & \textbf{7.2} & 7.1 & 6.8\\
+    GovReport & 20.8 & 19.8 & 19.2 & 19.6 & \textbf{20.1} & 19.8\\
+    QMSum\dag & 10.7 & \textbf{11.5} & 10.1 & 9.7 & 9.4 & 10.4\\
+    MultiNews & 18.5 & 16.5 & 17.5 & \textbf{18.1} & 17.9 & 16.7\\
+    TREC & 75.0 & 66.0 & 68.0 & \textbf{71.0} & \textbf{71.0} & 70.0\\
+    TriviaQA & 17.8 & 17.3 & \textbf{17.5} & \textbf{17.5} & \textbf{17.5} & 17.3\\
+    SAMSum & 15.9 & 16.5 & \textbf{17.1} & 16.2 & 16.3 & 15.8\\
+    PassageCount\dag & 2.0 & 1.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
+    PassageRetrieval & 41.0 & 37.0 & 37.0 & \textbf{44.0} & \textbf{44.0} & 35.0\\
+    LCC & 68.1 & 63.4 & 67.3 & 68.1 & \textbf{68.5} & 67.7\\
+    RepoBench-P & 55.6 & 53.9 & 53.2 & 55.4 & \textbf{56.0} & 53.3\\
+    \textbf{Average} & 25.3 & 23.4 & 23.8 & 25.0 & \textbf{25.1} & 24.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A1b. 50\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 6.4 & 5.7 & 5.5 & 6.7 & \textbf{6.8} & 4.4\\
+    Qasper\dag & 12.7 & 8.6 & 9.1 & \textbf{11.1} & 9.8 & 9.7\\
+    MultifieldQA & 27.8 & 23.0 & 25.3 & 29.2 & \textbf{29.5} & 28.0\\
+    HotpotQA\dag & 11.2 & 8.9 & 9.6 & \textbf{9.7} & 9.6 & 9.4\\
+    2WikiMQA\dag & 13.7 & 12.7 & 13.8 & \textbf{14.0} & 13.8 & 13.8\\
+    MuSiQue\dag & 7.3 & 5.8 & 5.3 & \textbf{7.0} & 6.8 & 5.5\\
+    GovReport & 20.8 & 19.5 & 19.0 & \textbf{20.0} & 19.5 & 19.8\\
+    QMSum\dag & 10.7 & 9.5 & 9.3 & \textbf{9.7} & \textbf{9.7} & \textbf{9.7}\\
+    MultiNews & 18.5 & 17.5 & \textbf{17.7} & 16.1 & 15.4 & 16.8\\
+    TREC & 75.0 & 63.0 & 67.0 & \textbf{71.0} & 68.0 & 70.0\\
+    TriviaQA & 17.8 & 17.4 & \textbf{17.5} & 17.4 & 17.3 & 16.9\\
+    SAMSum & 15.9 & \textbf{17.7} & 17.6 & 16.1 & 17.6 & 16.0\\
+    PassageCount\dag & 2.0 & 2.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
+    PassageRetrieval & 41.0 & 21.0 & 36.0 & \textbf{44.0} & 43.0 & 24.0\\
+    LCC & 68.1 & 61.6 & 66.8 & 68.1 & 63.9 & \textbf{68.9}\\
+    RepoBench-P & 55.6 & 51.4 & 53.8 & \textbf{55.7} & 52.8 & 53.9\\
+    \textbf{Average} & 25.3 & 21.6 & 23.5 & \textbf{24.9} & 24.2 & 23.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A1c. 35\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 6.4 & \textbf{7.8} & 6.3 & 6.4 & 6.4 & 6.4\\
+    Qasper\dag & 12.7 & 7.7 & 7.7 & \textbf{10.8} & \textbf{10.8} & 8.8\\
+    MultifieldQA & 27.8 & 21.2 & 23.8 & \textbf{30.2} & 30.0 & 26.5\\
+    HotpotQA\dag & 11.2 & \textbf{11.4} & 9.5 & 10.0 & 10.0 & 9.1\\
+    2WikiMQA\dag & 13.7 & 11.0 & 12.4 & \textbf{14.6} & \textbf{14.6} & 12.2\\
+    MuSiQue\dag & 7.3 & 4.7 & 5.0 & \textbf{6.5} & \textbf{6.5} & 5.1\\
+    GovReport & 20.8 & 18.7 & 18.5 & 18.9 & \textbf{19.0} & 18.6\\
+    QMSum\dag & 10.7 & 9.9 & 9.8 & \textbf{10.2} & \textbf{10.2} & 9.7\\
+    MultiNews & 18.5 & \textbf{16.7} & 16.1 & 15.7 & 15.8 & 15.2\\
+    TREC & 75.0 & 60.0 & 64.0 & \textbf{69.0} & \textbf{69.0} & 65.0\\
+    TriviaQA & 17.8 & 17.3 & \textbf{18.4} & 17.4 & 17.4 & 17.7\\
+    SAMSum & 15.9 & 17.6 & \textbf{18.5} & 17.3 & 17.3 & 17.3\\
+    PassageCount\dag & 2.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
+    PassageRetrieval & 41.0 & 12.0 & 37.0 & \textbf{44.0} & \textbf{44.0} & 28.0\\
+    LCC & 68.1 & 62.4 & 65.9 & 67.0 & 67.0 & \textbf{68.9}\\
+    RepoBench-P & 55.6 & 50.6 & 53.9 & \textbf{55.1} & \textbf{55.1} & 52.2\\
+    \textbf{Average} & 25.3 & 20.8 & 23.1 & \textbf{24.8} & \textbf{24.8} & 22.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tables A2a--A2c. Ground-truth accuracy per task, Mistral-7B-v0.3
+(higher is better). Bold = best compressed method per row; Full is the
+reference.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A2a. 65\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 5.1 & 2.7 & \textbf{5.4} & 5.1 & 4.1 & 4.6\\
+    Qasper\dag & 5.3 & 4.3 & \textbf{5.1} & \textbf{5.1} & 4.8 & 4.5\\
+    MultifieldQA & 25.3 & 22.1 & 23.2 & 24.9 & 24.8 & \textbf{25.7}\\
+    HotpotQA\dag & 10.5 & 10.6 & 9.9 & 10.7 & 10.6 & \textbf{11.5}\\
+    2WikiMQA\dag & 11.5 & 9.8 & 11.2 & \textbf{11.7} & \textbf{11.7} & 11.2\\
+    MuSiQue\dag & 5.1 & 3.9 & 3.9 & \textbf{5.1} & \textbf{5.1} & 4.7\\
+    GovReport & 20.0 & 19.7 & 19.5 & 19.8 & \textbf{20.0} & 19.2\\
+    QMSum\dag & 8.0 & \textbf{8.4} & 8.2 & 7.9 & 7.9 & 7.7\\
+    MultiNews & 18.1 & 17.2 & 17.1 & 17.2 & 17.3 & \textbf{17.5}\\
+    TREC & 72.0 & 67.0 & 69.0 & 70.0 & \textbf{71.0} & \textbf{71.0}\\
+    TriviaQA & 23.1 & 24.2 & \textbf{24.6} & 23.4 & 23.3 & 24.5\\
+    SAMSum & 16.9 & 17.8 & \textbf{18.6} & 17.9 & 18.1 & 17.5\\
+    PassageCount\dag & 1.0 & \textbf{3.0} & 1.0 & 1.0 & 1.0 & 2.0\\
+    PassageRetrieval & 39.0 & 26.0 & 30.0 & \textbf{39.0} & \textbf{39.0} & 28.0\\
+    LCC & 62.9 & 60.2 & 62.4 & \textbf{63.2} & \textbf{63.2} & 62.6\\
+    RepoBench-P & 53.9 & \textbf{54.4} & 54.0 & 54.1 & 54.0 & 54.1\\
+    \textbf{Average} & 23.6 & 22.0 & 22.7 & \textbf{23.5} & 23.5 & 22.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A2b. 50\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 5.1 & 4.7 & 4.5 & \textbf{5.1} & 5.0 & 4.4\\
+    Qasper\dag & 5.3 & 4.5 & 4.5 & \textbf{4.7} & 4.4 & 4.4\\
+    MultifieldQA & 25.3 & 18.0 & 23.4 & 25.0 & \textbf{25.6} & 24.6\\
+    HotpotQA\dag & 10.5 & 10.3 & \textbf{10.9} & 10.5 & 10.7 & 10.3\\
+    2WikiMQA\dag & 11.5 & 9.5 & 11.4 & 11.4 & 11.8 & \textbf{12.1}\\
+    MuSiQue\dag & 5.1 & 4.7 & 4.1 & \textbf{5.3} & 5.1 & 4.6\\
+    GovReport & 20.0 & 19.1 & 18.5 & \textbf{19.5} & 18.4 & 18.6\\
+    QMSum\dag & 8.0 & 8.0 & \textbf{8.1} & 7.6 & 7.5 & 7.8\\
+    MultiNews & 18.1 & \textbf{16.7} & 16.4 & 16.4 & 15.6 & 16.5\\
+    TREC & 72.0 & 62.0 & 66.0 & \textbf{70.0} & 67.0 & \textbf{70.0}\\
+    TriviaQA & 23.1 & 26.1 & 24.1 & 23.9 & 23.8 & \textbf{27.1}\\
+    SAMSum & 16.9 & 17.3 & 17.2 & 17.1 & \textbf{19.1} & 17.2\\
+    PassageCount\dag & 1.0 & 3.0 & 1.0 & 1.0 & 1.0 & \textbf{5.0}\\
+    PassageRetrieval & 39.0 & 23.0 & 26.0 & \textbf{39.0} & 38.0 & 27.0\\
+    LCC & 62.9 & 58.9 & \textbf{64.8} & 62.9 & 60.1 & 61.3\\
+    RepoBench-P & 53.9 & 52.2 & 53.3 & \textbf{54.1} & 53.8 & 53.5\\
+    \textbf{Average} & 23.6 & 21.1 & 22.1 & \textbf{23.3} & 22.9 & 22.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table A2c. 35\% retention.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 5.1 & 3.9 & 4.7 & \textbf{5.1} & \textbf{5.1} & 3.6\\
+    Qasper\dag & 5.3 & 4.0 & 4.1 & \textbf{4.9} & 4.8 & 3.9\\
+    MultifieldQA & 25.3 & 18.2 & 19.4 & \textbf{25.1} & \textbf{25.1} & 22.6\\
+    HotpotQA\dag & 10.5 & 11.0 & \textbf{11.3} & 10.4 & 10.4 & 10.9\\
+    2WikiMQA\dag & 11.5 & 11.6 & \textbf{12.5} & 11.2 & 11.2 & 11.4\\
+    MuSiQue\dag & 5.1 & 4.6 & 3.6 & \textbf{5.2} & \textbf{5.2} & 3.9\\
+    GovReport & 20.0 & \textbf{18.6} & 18.0 & \textbf{18.6} & \textbf{18.6} & 18.4\\
+    QMSum\dag & 8.0 & 7.8 & \textbf{8.1} & 7.8 & 7.8 & 8.0\\
+    MultiNews & 18.1 & \textbf{16.5} & 15.1 & 15.7 & 15.7 & 15.7\\
+    TREC & 72.0 & 60.0 & 62.0 & 66.0 & 66.0 & \textbf{69.0}\\
+    TriviaQA & 23.1 & 25.3 & 25.8 & 23.7 & 23.7 & \textbf{28.4}\\
+    SAMSum & 16.9 & 17.2 & \textbf{18.4} & 17.8 & 17.8 & 17.2\\
+    PassageCount\dag & 1.0 & 3.0 & 1.0 & 1.0 & 1.0 & \textbf{5.0}\\
+    PassageRetrieval & 39.0 & 15.0 & 22.0 & \textbf{39.0} & \textbf{39.0} & 18.0\\
+    LCC & 62.9 & 57.4 & \textbf{63.4} & 62.3 & 62.3 & 60.9\\
+    RepoBench-P & 53.9 & 49.5 & 52.3 & \textbf{53.7} & \textbf{53.7} & 52.2\\
+    \textbf{Average} & 23.6 & 20.2 & 21.4 & \textbf{23.0} & 23.0 & 21.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
+
+
+\textbf{Table A3a. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
+budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
+Bold = best compressed method per row.
+$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 27.0 & 9.8 & 20.8 & \textbf{26.5} & 25.1 & 20.9\\
+    Qasper\dag & 42.4 & 11.4 & 23.3 & 34.5 & \textbf{38.1} & 24.2\\
+    MultifieldQA & 45.3 & 18.7 & 32.0 & \textbf{45.2} & 44.6 & 34.3\\
+    HotpotQA\dag & 47.9 & 21.9 & 39.7 & \textbf{47.2} & 46.7 & 40.6\\
+    2WikiMQA\dag & 48.9 & 10.8 & 43.7 & 47.0 & \textbf{47.9} & 41.5\\
+    MuSiQue\dag & 22.6 & 4.5 & 16.5 & 21.3 & \textbf{21.8} & 17.3\\
+    GovReport & 21.5 & 15.1 & 16.4 & 18.3 & \textbf{18.4} & 16.5\\
+    QMSum\dag & 19.2 & 15.9 & 18.0 & \textbf{18.9} & 18.8 & 18.7\\
+    MultiNews & 18.2 & 15.3 & 14.9 & 15.7 & 15.3 & \textbf{15.7}\\
+    TREC & 18.0 & 6.0 & 5.0 & 19.0 & \textbf{26.0} & 3.0\\
+    TriviaQA & 75.4 & 43.8 & 72.8 & 75.7 & \textbf{76.0} & 71.4\\
+    SAMSum & 14.5 & \textbf{24.9} & 16.0 & 14.8 & 14.0 & 15.5\\
+    PassageCount\dag & 3.0 & 0.0 & \textbf{3.0} & 3.0 & 3.0 & 3.0\\
+    PassageRetrieval & 67.0 & 3.0 & 63.0 & \textbf{67.0} & 67.0 & 62.0\\
+    LCC & 19.8 & \textbf{34.9} & 20.7 & 19.7 & 19.5 & 20.6\\
+    RepoBench-P & 17.0 & \textbf{33.9} & 17.3 & 17.1 & 16.6 & 16.6\\
+    \textbf{Average} & 31.7 & 16.9 & 26.4 & 30.7 & \textbf{31.2} & 26.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\textbf{Table A3b. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
+budget = 1024 tokens (higher is better). ``Full'' is the reference and is not bolded.
+Bold = best compressed method per row. $n = 100$ per task.
+\(\dag\) = low full-context score; results noisier.}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 27.0 & 12.6 & 23.0 & 25.2 & \textbf{26.4} & 24.1\\
+    Qasper\dag & 42.4 & 16.3 & 25.7 & 41.0 & \textbf{41.4} & 36.3\\
+    MultifieldQA & 45.3 & 29.2 & 34.9 & 45.3 & \textbf{46.0} & 41.6\\
+    HotpotQA\dag & 47.9 & 26.7 & 43.0 & \textbf{48.2} & 47.7 & 42.8\\
+    2WikiMQA\dag & 48.9 & 26.6 & 45.6 & 48.2 & \textbf{49.2} & 43.9\\
+    MuSiQue\dag & 22.6 & 11.8 & 15.6 & 22.3 & 21.6 & \textbf{23.6}\\
+    GovReport & 21.5 & 18.1 & 17.9 & 19.3 & \textbf{19.4} & 18.2\\
+    QMSum\dag & 19.2 & 17.0 & 18.0 & 19.1 & \textbf{19.2} & 18.7\\
+    MultiNews & 18.2 & 17.7 & 17.7 & 17.9 & \textbf{18.0} & 17.8\\
+    TREC & 18.0 & 15.0 & 4.0 & 20.0 & 21.0 & \textbf{22.0}\\
+    TriviaQA & 75.4 & 61.7 & 75.5 & \textbf{76.0} & 75.7 & 74.8\\
+    SAMSum & 14.5 & \textbf{16.0} & 15.9 & 14.4 & 14.7 & 14.4\\
+    PassageCount\dag & 3.0 & 2.0 & \textbf{3.0} & 3.0 & 3.0 & 3.0\\
+    PassageRetrieval & 67.0 & 10.0 & 54.0 & \textbf{67.0} & 67.0 & 60.0\\
+    LCC & 19.8 & \textbf{20.6} & 20.1 & 19.9 & 19.5 & 19.9\\
+    RepoBench-P & 17.0 & \textbf{20.5} & 17.1 & 16.9 & 16.8 & 17.4\\
+    \textbf{Average} & 31.7 & 20.1 & 26.9 & 31.5 & \textbf{31.6} & 29.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\textbf{Table A4a. Ground-truth accuracy (\%) per task, Mistral-7B-Instruct-v0.3,
+budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
+Bold = best compressed method per row.
+$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
+
+\nopagebreak
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 22.2 & 6.8 & 15.2 & 19.8 & \textbf{20.5} & 16.5\\
+    Qasper\dag & 38.5 & 8.9 & 20.2 & 31.7 & \textbf{31.7} & 22.5\\
+    MultifieldQA & 42.2 & 17.6 & 27.8 & \textbf{40.6} & 40.2 & 26.8\\
+    HotpotQA\dag & 42.3 & 21.0 & 31.0 & \textbf{41.8} & 41.8 & 32.0\\
+    2WikiMQA\dag & 40.3 & 13.9 & 34.4 & 37.3 & \textbf{37.4} & 33.0\\
+    MuSiQue\dag & 15.7 & 6.8 & 12.9 & 17.8 & \textbf{18.4} & 12.1\\
+    GovReport & 22.6 & 15.0 & 14.9 & \textbf{18.5} & 17.7 & 15.3\\
+    QMSum\dag & 19.5 & 15.9 & 17.6 & 18.6 & \textbf{19.0} & 17.7\\
+    MultiNews & 18.6 & 15.1 & 15.0 & \textbf{16.4} & 16.3 & 16.0\\
+    TREC & 33.0 & \textbf{36.0} & 16.0 & 34.0 & 36.0 & 19.0\\
+    TriviaQA & 81.8 & 41.4 & 77.7 & 80.1 & \textbf{83.3} & 75.3\\
+    SAMSum & 40.4 & 28.5 & 33.3 & 38.9 & \textbf{39.3} & 33.4\\
+    PassageCount\dag & 3.0 & 1.0 & \textbf{4.0} & 2.0 & 1.0 & 3.0\\
+    PassageRetrieval & 56.0 & 3.0 & 15.0 & 56.0 & \textbf{57.0} & 16.0\\
+    LCC & 18.1 & 16.7 & \textbf{18.9} & 18.1 & 18.2 & 18.3\\
+    RepoBench-P & 30.0 & 19.6 & 27.5 & \textbf{29.9} & 27.9 & 28.2\\
+    \textbf{Average} & 32.8 & 16.7 & 23.8 & 31.3 & \textbf{31.6} & 24.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\textbf{Table A4b. Ground-truth accuracy (\%) per task,
+Mistral-7B-Instruct-v0.3, budget = 1024 tokens (higher is better).
+Full = uncompressed model. Bold = best compressed method per row.
+\dag{}Long-context task. $n = 100$ per task.}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 22.2 & 9.2 & 17.6 & \textbf{23.4} & 22.4 & 21.1\\
+    Qasper\dag & 38.5 & 13.3 & 24.9 & \textbf{34.3} & 33.6 & 28.6\\
+    MultifieldQA & 42.2 & 27.6 & 31.0 & \textbf{42.5} & 42.4 & 37.0\\
+    HotpotQA\dag & 42.3 & 25.1 & 37.7 & \textbf{42.6} & 42.2 & 40.3\\
+    2WikiMQA\dag & 40.3 & 21.7 & 35.2 & 37.6 & \textbf{39.1} & 35.5\\
+    MuSiQue\dag & 15.7 & 9.5 & 11.7 & \textbf{16.4} & 14.8 & 13.0\\
+    GovReport & 22.6 & 17.6 & 17.6 & \textbf{19.5} & 18.9 & 18.7\\
+    QMSum\dag & 19.5 & 17.4 & 17.9 & 19.1 & \textbf{19.4} & 18.6\\
+    MultiNews & 18.6 & 17.8 & \textbf{18.2} & 17.9 & 18.1 & 18.2\\
+    TREC & 33.0 & \textbf{38.0} & 18.0 & 33.0 & 30.0 & 22.0\\
+    TriviaQA & 81.8 & 60.2 & 83.0 & 81.5 & \textbf{84.1} & 79.4\\
+    SAMSum & 40.4 & 32.6 & 37.7 & 40.6 & \textbf{40.7} & 36.7\\
+    PassageCount\dag & 3.0 & 0.0 & \textbf{3.0} & 3.0 & 2.0 & 1.0\\
+    PassageRetrieval & 56.0 & 6.0 & 16.0 & 56.0 & \textbf{57.0} & 23.0\\
+    LCC & 18.1 & 17.5 & 18.8 & 18.3 & \textbf{18.8} & 18.3\\
+    RepoBench-P & 30.0 & 20.2 & 27.8 & \textbf{30.2} & 29.4 & 27.9\\
+    \textbf{Average} & 32.8 & 20.9 & 26.0 & \textbf{32.2} & 32.1 & 27.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\clearpage
+\hypertarget{appendix-b-wtv-faithfulness-per-task-results}{%
+\section{Appendix B: WTV Faithfulness --- Per-Task
+Results}\label{appendix-b-wtv-faithfulness-per-task-results}}
+
+\textbf{Tables B1a--B1c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Llama-3.1-8B
+(lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B1a. 65\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.082 & 0.066 & 0.017 & \textbf{0.015} & 0.050\\
+    Qasper\dag & 0.161 & 0.115 & 0.054 & \textbf{0.045} & 0.093\\
+    MultifieldQA & 0.131 & 0.102 & 0.025 & \textbf{0.019} & 0.076\\
+    HotpotQA\dag & 0.159 & 0.054 & \textbf{0.008} & 0.008 & 0.032\\
+    2WikiMQA\dag & 0.172 & 0.049 & 0.009 & \textbf{0.007} & 0.030\\
+    MuSiQue\dag & 0.163 & 0.054 & \textbf{0.008} & 0.009 & 0.032\\
+    GovReport & 0.115 & 0.192 & 0.078 & \textbf{0.051} & 0.126\\
+    QMSum\dag & 0.123 & 0.119 & 0.068 & \textbf{0.052} & 0.079\\
+    MultiNews & 0.232 & 0.321 & 0.163 & \textbf{0.126} & 0.205\\
+    TREC & 0.137 & 0.007 & \textbf{0.001} & 0.002 & 0.005\\
+    TriviaQA & 0.138 & 0.021 & \textbf{0.001} & 0.002 & 0.024\\
+    SAMSum & 0.065 & 0.062 & 0.020 & \textbf{0.019} & 0.045\\
+    PassageCount\dag & 0.122 & 0.009 & \textbf{0.001} & 0.002 & 0.007\\
+    PassageRetrieval & 0.184 & 0.032 & \textbf{0.002} & 0.002 & 0.021\\
+    LCC & 0.140 & 0.076 & \textbf{0.017} & 0.019 & 0.066\\
+    RepoBench-P & 0.105 & 0.074 & \textbf{0.011} & 0.013 & 0.077\\
+    \textbf{Average} & 0.139 & 0.085 & 0.030 & \textbf{0.025} & 0.061\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B1b. 50\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.104 & 0.080 & \textbf{0.028} & 0.110 & 0.067\\
+    Qasper\dag & 0.210 & 0.165 & \textbf{0.083} & 0.122 & 0.128\\
+    MultifieldQA & 0.150 & 0.131 & \textbf{0.039} & 0.056 & 0.103\\
+    HotpotQA\dag & 0.159 & 0.063 & \textbf{0.012} & 0.025 & 0.045\\
+    2WikiMQA\dag & 0.194 & 0.068 & \textbf{0.018} & 0.029 & 0.043\\
+    MuSiQue\dag & 0.156 & 0.065 & \textbf{0.013} & 0.024 & 0.044\\
+    GovReport & 0.158 & 0.224 & 0.114 & \textbf{0.099} & 0.166\\
+    QMSum\dag & 0.156 & 0.154 & 0.096 & \textbf{0.089} & 0.106\\
+    MultiNews & 0.292 & 0.363 & 0.231 & \textbf{0.224} & 0.273\\
+    TREC & 0.173 & 0.010 & \textbf{0.003} & 0.007 & 0.008\\
+    TriviaQA & 0.169 & 0.035 & \textbf{0.002} & 0.013 & 0.033\\
+    SAMSum & 0.073 & 0.078 & \textbf{0.032} & 0.062 & 0.064\\
+    PassageCount\dag & 0.120 & 0.012 & \textbf{0.002} & 0.005 & 0.010\\
+    PassageRetrieval & 0.191 & 0.041 & \textbf{0.004} & 0.006 & 0.029\\
+    LCC & 0.164 & 0.097 & \textbf{0.036} & 0.087 & 0.093\\
+    RepoBench-P & 0.124 & 0.094 & \textbf{0.023} & 0.060 & 0.104\\
+    \textbf{Average} & 0.162 & 0.105 & \textbf{0.046} & 0.064 & 0.082\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B1c. 35\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.127 & 0.097 & \textbf{0.043} & \textbf{0.043} & 0.089\\
+    Qasper\dag & 0.260 & 0.208 & \textbf{0.120} & 0.120 & 0.165\\
+    MultifieldQA & 0.192 & 0.155 & \textbf{0.062} & \textbf{0.062} & 0.135\\
+    HotpotQA\dag & 0.188 & 0.075 & \textbf{0.018} & 0.018 & 0.057\\
+    2WikiMQA\dag & 0.226 & 0.074 & \textbf{0.028} & 0.028 & 0.055\\
+    MuSiQue\dag & 0.192 & 0.077 & \textbf{0.020} & 0.021 & 0.055\\
+    GovReport & 0.200 & 0.258 & \textbf{0.157} & \textbf{0.157} & 0.210\\
+    QMSum\dag & 0.184 & 0.185 & \textbf{0.126} & \textbf{0.126} & 0.139\\
+    MultiNews & 0.353 & 0.406 & \textbf{0.306} & \textbf{0.306} & 0.347\\
+    TREC & 0.209 & 0.015 & \textbf{0.004} & \textbf{0.004} & 0.009\\
+    TriviaQA & 0.248 & 0.068 & \textbf{0.004} & \textbf{0.004} & 0.043\\
+    SAMSum & 0.093 & 0.098 & \textbf{0.050} & \textbf{0.050} & 0.085\\
+    PassageCount\dag & 0.147 & 0.014 & \textbf{0.002} & \textbf{0.002} & 0.013\\
+    PassageRetrieval & 0.225 & 0.047 & \textbf{0.005} & \textbf{0.005} & 0.038\\
+    LCC & 0.200 & 0.122 & 0.062 & \textbf{0.061} & 0.130\\
+    RepoBench-P & 0.151 & 0.113 & \textbf{0.040} & \textbf{0.040} & 0.147\\
+    \textbf{Average} & 0.200 & 0.126 & \textbf{0.065} & 0.065 & 0.107\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tables B2a--B2c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Mistral-7B-v0.3
+(lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B2a. 65\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.039 & 0.097 & 0.011 & \textbf{0.010} & 0.066\\
+    Qasper\dag & 0.107 & 0.099 & \textbf{0.029} & 0.031 & 0.065\\
+    MultifieldQA & 0.109 & 0.124 & \textbf{0.021} & 0.021 & 0.075\\
+    HotpotQA\dag & 0.156 & 0.150 & \textbf{0.013} & 0.018 & 0.071\\
+    2WikiMQA\dag & 0.178 & 0.137 & \textbf{0.013} & 0.019 & 0.075\\
+    MuSiQue\dag & 0.146 & 0.141 & \textbf{0.014} & 0.019 & 0.069\\
+    GovReport & 0.097 & 0.172 & 0.054 & \textbf{0.048} & 0.114\\
+    QMSum\dag & 0.105 & 0.149 & 0.042 & \textbf{0.037} & 0.087\\
+    MultiNews & 0.221 & 0.332 & 0.141 & \textbf{0.126} & 0.197\\
+    TREC & 0.044 & 0.081 & \textbf{0.023} & 0.027 & 0.059\\
+    TriviaQA & 0.114 & 0.113 & \textbf{0.009} & 0.011 & 0.076\\
+    SAMSum & 0.066 & 0.087 & \textbf{0.025} & 0.026 & 0.070\\
+    PassageCount\dag & 0.095 & 0.100 & 0.005 & \textbf{0.005} & 0.073\\
+    PassageRetrieval & 0.147 & 0.144 & \textbf{0.007} & 0.010 & 0.147\\
+    LCC & 0.131 & 0.078 & \textbf{0.018} & 0.021 & 0.070\\
+    RepoBench-P & 0.103 & 0.106 & \textbf{0.012} & 0.016 & 0.086\\
+    \textbf{Average} & 0.116 & 0.132 & \textbf{0.027} & 0.028 & 0.088\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B2b. 50\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.058 & 0.106 & \textbf{0.018} & 0.045 & 0.088\\
+    Qasper\dag & 0.131 & 0.130 & \textbf{0.048} & 0.089 & 0.087\\
+    MultifieldQA & 0.117 & 0.143 & \textbf{0.033} & 0.060 & 0.105\\
+    HotpotQA\dag & 0.152 & 0.173 & \textbf{0.022} & 0.065 & 0.096\\
+    2WikiMQA\dag & 0.190 & 0.167 & \textbf{0.024} & 0.082 & 0.097\\
+    MuSiQue\dag & 0.144 & 0.164 & \textbf{0.023} & 0.066 & 0.096\\
+    GovReport & 0.130 & 0.195 & \textbf{0.083} & 0.099 & 0.151\\
+    QMSum\dag & 0.131 & 0.171 & \textbf{0.064} & 0.075 & 0.117\\
+    MultiNews & 0.280 & 0.370 & \textbf{0.211} & 0.222 & 0.261\\
+    TREC & 0.053 & 0.093 & \textbf{0.037} & 0.064 & 0.078\\
+    TriviaQA & 0.136 & 0.147 & \textbf{0.016} & 0.047 & 0.104\\
+    SAMSum & 0.073 & 0.100 & \textbf{0.038} & 0.062 & 0.094\\
+    PassageCount\dag & 0.106 & 0.106 & \textbf{0.009} & 0.017 & 0.103\\
+    PassageRetrieval & 0.147 & 0.157 & \textbf{0.013} & 0.047 & 0.216\\
+    LCC & 0.153 & 0.095 & \textbf{0.034} & 0.078 & 0.102\\
+    RepoBench-P & 0.117 & 0.125 & \textbf{0.024} & 0.073 & 0.125\\
+    \textbf{Average} & 0.132 & 0.153 & \textbf{0.044} & 0.074 & 0.120\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B2c. 35\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 0.068 & 0.117 & \textbf{0.026} & \textbf{0.026} & 0.107\\
+    Qasper\dag & 0.151 & 0.151 & \textbf{0.071} & \textbf{0.071} & 0.117\\
+    MultifieldQA & 0.139 & 0.159 & \textbf{0.053} & \textbf{0.053} & 0.134\\
+    HotpotQA\dag & 0.182 & 0.193 & \textbf{0.036} & \textbf{0.036} & 0.127\\
+    2WikiMQA\dag & 0.219 & 0.195 & \textbf{0.041} & \textbf{0.041} & 0.129\\
+    MuSiQue\dag & 0.172 & 0.180 & \textbf{0.038} & \textbf{0.038} & 0.128\\
+    GovReport & 0.160 & 0.220 & \textbf{0.122} & \textbf{0.122} & 0.191\\
+    QMSum\dag & 0.154 & 0.189 & \textbf{0.088} & \textbf{0.088} & 0.146\\
+    MultiNews & 0.334 & 0.403 & 0.281 & \textbf{0.281} & 0.326\\
+    TREC & 0.069 & 0.109 & \textbf{0.058} & \textbf{0.058} & 0.100\\
+    TriviaQA & 0.187 & 0.194 & \textbf{0.030} & \textbf{0.030} & 0.143\\
+    SAMSum & 0.095 & 0.120 & \textbf{0.058} & \textbf{0.058} & 0.121\\
+    PassageCount\dag & 0.133 & 0.118 & \textbf{0.014} & \textbf{0.014} & 0.135\\
+    PassageRetrieval & 0.180 & 0.169 & \textbf{0.024} & \textbf{0.024} & 0.280\\
+    LCC & 0.185 & 0.120 & \textbf{0.062} & \textbf{0.062} & 0.136\\
+    RepoBench-P & 0.147 & 0.146 & \textbf{0.042} & 0.042 & 0.169\\
+    \textbf{Average} & 0.161 & 0.174 & 0.065 & \textbf{0.065} & 0.156\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Table B3a. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
+budget = 256 tokens (lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B3a. Llama-3.1-8B-Instruct, $b$=256.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr\\
+\midrule
+    NarrativeQA\dag & 0.574 & 0.258 & \textbf{0.125} & 0.134\\
+    Qasper\dag & 0.670 & 0.348 & 0.201 & \textbf{0.191}\\
+    MultifieldQA & 0.556 & 0.314 & \textbf{0.162} & \textbf{0.162}\\
+    HotpotQA\dag & 0.468 & 0.136 & 0.069 & \textbf{0.061}\\
+    2WikiMQA\dag & 0.637 & 0.139 & 0.079 & \textbf{0.073}\\
+    MuSiQue\dag & 0.456 & 0.115 & \textbf{0.069} & 0.076\\
+    GovReport & 0.503 & 0.470 & 0.420 & \textbf{0.418}\\
+    QMSum\dag & 0.583 & 0.433 & \textbf{0.323} & 0.329\\
+    MultiNews & 0.461 & 0.420 & 0.396 & \textbf{0.390}\\
+    TREC & 0.536 & 0.422 & \textbf{0.175} & 0.179\\
+    TriviaQA & 0.553 & 0.195 & 0.077 & \textbf{0.063}\\
+    SAMSum & 0.536 & 0.396 & \textbf{0.282} & 0.283\\
+    PassageCount\dag & 0.848 & 0.027 & 0.011 & \textbf{0.010}\\
+    PassageRetrieval & 0.416 & 0.286 & \textbf{0.078} & 0.107\\
+    LCC & 0.394 & 0.265 & \textbf{0.183} & 0.187\\
+    RepoBench-P & 0.406 & 0.277 & \textbf{0.213} & 0.216\\
+    \textbf{Average} & 0.537 & 0.281 & \textbf{0.179} & 0.180\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Table B3b. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
+budget = 1024 tokens (lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B3b. Llama-3.1-8B-Instruct, $b$=1024.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr\\
+\midrule
+    NarrativeQA\dag & 0.434 & 0.201 & \textbf{0.063} & 0.069\\
+    Qasper\dag & 0.533 & 0.281 & \textbf{0.086} & 0.096\\
+    MultifieldQA & 0.423 & 0.241 & 0.081 & \textbf{0.080}\\
+    HotpotQA\dag & 0.372 & 0.111 & 0.034 & \textbf{0.033}\\
+    2WikiMQA\dag & 0.525 & 0.133 & 0.036 & \textbf{0.033}\\
+    MuSiQue\dag & 0.385 & 0.105 & \textbf{0.035} & 0.039\\
+    GovReport & 0.429 & 0.407 & 0.331 & \textbf{0.328}\\
+    QMSum\dag & 0.484 & 0.384 & \textbf{0.195} & \textbf{0.195}\\
+    MultiNews & 0.245 & 0.226 & 0.180 & \textbf{0.166}\\
+    TREC & 0.244 & 0.395 & 0.123 & \textbf{0.119}\\
+    TriviaQA & 0.366 & 0.107 & \textbf{0.023} & 0.024\\
+    SAMSum & 0.385 & 0.355 & \textbf{0.180} & 0.186\\
+    PassageCount\dag & 0.811 & 0.027 & 0.005 & \textbf{0.004}\\
+    PassageRetrieval & 0.397 & 0.275 & \textbf{0.024} & 0.027\\
+    LCC & 0.182 & 0.185 & \textbf{0.052} & 0.061\\
+    RepoBench-P & 0.281 & 0.194 & \textbf{0.086} & 0.096\\
+    \textbf{Average} & 0.406 & 0.227 & \textbf{0.096} & 0.097\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Table B4a. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
+budget = 256 tokens (lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B4a. Mistral-7B-Instruct-v0.3, $b$=256.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr\\
+\midrule
+    NarrativeQA\dag & 0.668 & 0.330 & \textbf{0.204} & 0.221\\
+    Qasper\dag & 0.701 & 0.381 & \textbf{0.241} & 0.266\\
+    MultifieldQA & 0.633 & 0.371 & \textbf{0.226} & 0.229\\
+    HotpotQA\dag & 0.543 & 0.180 & 0.116 & \textbf{0.113}\\
+    2WikiMQA\dag & 0.729 & 0.190 & \textbf{0.154} & 0.159\\
+    MuSiQue\dag & 0.617 & 0.183 & \textbf{0.143} & 0.151\\
+    GovReport & 0.600 & 0.560 & \textbf{0.491} & 0.492\\
+    QMSum\dag & 0.622 & 0.491 & \textbf{0.368} & 0.380\\
+    MultiNews & 0.539 & 0.497 & \textbf{0.453} & 0.454\\
+    TREC & 0.550 & 0.501 & \textbf{0.338} & 0.342\\
+    TriviaQA & 0.571 & 0.228 & \textbf{0.115} & 0.120\\
+    SAMSum & 0.586 & 0.467 & \textbf{0.360} & 0.367\\
+    PassageCount\dag & 0.776 & 0.407 & \textbf{0.224} & 0.254\\
+    PassageRetrieval & 0.613 & 0.276 & \textbf{0.074} & 0.080\\
+    LCC & 0.422 & 0.345 & \textbf{0.230} & 0.236\\
+    RepoBench-P & 0.457 & 0.402 & \textbf{0.280} & 0.284\\
+    \textbf{Average} & 0.602 & 0.363 & \textbf{0.251} & 0.259\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Table B4b. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
+budget = 1024 tokens (lower is better). Bold = best per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table B4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr\\
+\midrule
+    NarrativeQA\dag & 0.534 & 0.276 & \textbf{0.097} & 0.111\\
+    Qasper\dag & 0.595 & 0.314 & \textbf{0.128} & 0.148\\
+    MultifieldQA & 0.459 & 0.309 & \textbf{0.124} & 0.137\\
+    HotpotQA\dag & 0.482 & 0.166 & 0.064 & \textbf{0.060}\\
+    2WikiMQA\dag & 0.616 & 0.183 & 0.085 & \textbf{0.074}\\
+    MuSiQue\dag & 0.538 & 0.158 & 0.086 & \textbf{0.084}\\
+    GovReport & 0.537 & 0.529 & \textbf{0.394} & 0.397\\
+    QMSum\dag & 0.518 & 0.450 & \textbf{0.241} & 0.250\\
+    MultiNews & 0.358 & 0.339 & 0.248 & \textbf{0.243}\\
+    TREC & 0.331 & 0.470 & \textbf{0.241} & 0.242\\
+    TriviaQA & 0.372 & 0.173 & \textbf{0.061} & 0.074\\
+    SAMSum & 0.446 & 0.431 & \textbf{0.248} & 0.261\\
+    PassageCount\dag & 0.680 & 0.338 & \textbf{0.119} & 0.132\\
+    PassageRetrieval & 0.358 & 0.192 & \textbf{0.025} & 0.028\\
+    LCC & 0.307 & 0.261 & \textbf{0.114} & 0.120\\
+    RepoBench-P & 0.347 & 0.327 & \textbf{0.171} & 0.178\\
+    \textbf{Average} & 0.467 & 0.307 & \textbf{0.153} & 0.159\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\hypertarget{appendix-c-output-faithfulness-per-task-results}{%
+\section{Appendix C: Output Faithfulness --- Per-Task
+Results}\label{appendix-c-output-faithfulness-per-task-results}}
+
+\textbf{Tables C1a--C1c. \(F_{\text{out}}\) per task, Llama-3.1-8B
+(higher is better). Bold = highest value per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C1a. 65\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & \textbf{89.1} & 60.4 & 64.7 & 63.1 & 58.6\\
+    Qasper\dag & 46.6 & 57.1 & 71.9 & \textbf{72.8} & 53.9\\
+    MultifieldQA & 58.1 & 63.3 & 82.7 & \textbf{87.6} & 69.7\\
+    HotpotQA\dag & 88.2 & 73.0 & \textbf{95.5} & 92.3 & 80.7\\
+    2WikiMQA\dag & 65.5 & 78.2 & \textbf{96.6} & 96.6 & 86.8\\
+    MuSiQue\dag & \textbf{97.1} & 72.1 & 92.7 & 92.3 & 80.7\\
+    GovReport & \textbf{55.9} & 40.9 & 50.3 & 53.3 & 39.4\\
+    QMSum\dag & \textbf{54.4} & 37.1 & 41.8 & 40.5 & 38.9\\
+    MultiNews & 44.5 & 41.7 & 45.2 & \textbf{49.5} & 37.6\\
+    TREC & 75.0 & 73.7 & \textbf{82.3} & 80.9 & 79.9\\
+    TriviaQA & 71.1 & 60.3 & 92.2 & \textbf{97.0} & 63.3\\
+    SAMSum & 66.2 & 54.5 & \textbf{79.0} & 74.2 & 56.5\\
+    PassageCount\dag & 70.1 & 58.9 & 93.1 & \textbf{96.4} & 59.8\\
+    PassageRetrieval & 80.1 & 69.9 & \textbf{94.1} & 93.8 & 43.7\\
+    LCC & 66.8 & 79.2 & \textbf{95.0} & 93.7 & 79.9\\
+    RepoBench-P & 81.9 & 72.0 & \textbf{92.0} & 91.9 & 68.3\\
+    \textbf{Average} & 69.4 & 62.0 & 79.3 & \textbf{79.7} & 62.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C1b. 50\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 49.6 & 53.4 & \textbf{63.4} & 54.4 & 57.4\\
+    Qasper\dag & 38.3 & 46.7 & \textbf{61.4} & 52.4 & 46.2\\
+    MultifieldQA & 57.1 & 60.6 & \textbf{78.0} & 72.3 & 66.3\\
+    HotpotQA\dag & 65.2 & 68.8 & \textbf{90.4} & 78.2 & 76.4\\
+    2WikiMQA\dag & 62.9 & 74.5 & \textbf{93.2} & 85.8 & 83.8\\
+    MuSiQue\dag & 64.4 & 67.9 & \textbf{90.1} & 80.9 & 73.3\\
+    GovReport & 37.8 & 37.0 & \textbf{43.8} & 39.4 & 36.4\\
+    QMSum\dag & 38.7 & 36.0 & \textbf{39.9} & 38.1 & 38.9\\
+    MultiNews & \textbf{45.7} & 38.4 & 36.1 & 33.7 & 33.1\\
+    TREC & 71.5 & 70.8 & \textbf{76.1} & 70.1 & 74.3\\
+    TriviaQA & 45.8 & 49.0 & \textbf{91.0} & 76.0 & 54.5\\
+    SAMSum & 49.7 & 50.7 & \textbf{68.1} & 49.8 & 53.8\\
+    PassageCount\dag & 29.5 & 55.1 & \textbf{89.5} & 85.6 & 51.6\\
+    PassageRetrieval & 67.0 & 69.6 & \textbf{92.6} & 82.6 & 26.8\\
+    LCC & 62.6 & 73.7 & \textbf{87.9} & 75.0 & 73.3\\
+    RepoBench-P & 62.3 & 65.5 & \textbf{85.3} & 72.7 & 63.3\\
+    \textbf{Average} & 53.0 & 57.4 & \textbf{74.2} & 65.4 & 56.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C1c. 35\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 45.9 & 48.9 & \textbf{58.6} & \textbf{58.6} & 55.8\\
+    Qasper\dag & 34.5 & 40.8 & \textbf{51.8} & \textbf{51.9} & 42.6\\
+    MultifieldQA & 49.0 & 55.5 & 71.4 & \textbf{71.5} & 57.9\\
+    HotpotQA\dag & 58.9 & 67.1 & 85.4 & \textbf{85.6} & 72.5\\
+    2WikiMQA\dag & 56.9 & 70.1 & \textbf{88.7} & \textbf{88.7} & 78.1\\
+    MuSiQue\dag & 58.5 & 68.2 & 84.4 & \textbf{84.7} & 69.5\\
+    GovReport & 35.6 & 32.2 & 39.1 & \textbf{39.2} & 32.8\\
+    QMSum\dag & 37.3 & 34.1 & 36.4 & 36.4 & \textbf{37.8}\\
+    MultiNews & \textbf{37.4} & 32.9 & 32.4 & 33.2 & 30.4\\
+    TREC & 66.3 & 64.9 & 67.7 & 67.2 & \textbf{68.8}\\
+    TriviaQA & 39.0 & 39.8 & 84.2 & \textbf{84.7} & 41.7\\
+    SAMSum & 43.2 & 45.7 & \textbf{57.0} & \textbf{57.0} & 44.2\\
+    PassageCount\dag & 25.5 & 44.4 & 84.0 & \textbf{84.4} & 41.6\\
+    PassageRetrieval & 57.6 & 65.2 & \textbf{86.0} & 85.4 & 25.7\\
+    LCC & 59.8 & 69.8 & 81.8 & \textbf{81.9} & 68.1\\
+    RepoBench-P & 60.3 & 64.9 & 76.3 & \textbf{76.4} & 55.2\\
+    \textbf{Average} & 47.9 & 52.8 & 67.8 & \textbf{67.9} & 51.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tables C2a--C2c. \(F_{\text{out}}\) per task, Mistral-7B-v0.3
+(higher is better). Bold = highest value per row.}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C2a. 65\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 40.5 & 37.8 & \textbf{57.4} & 55.4 & 39.3\\
+    Qasper\dag & 69.0 & 69.6 & \textbf{87.1} & 86.1 & 74.1\\
+    MultifieldQA & 63.9 & 67.0 & \textbf{90.3} & 89.3 & 75.9\\
+    HotpotQA\dag & 66.9 & 63.6 & 94.7 & \textbf{94.8} & 79.2\\
+    2WikiMQA\dag & 66.8 & 76.9 & \textbf{95.2} & 94.8 & 83.0\\
+    MuSiQue\dag & 64.6 & 67.8 & \textbf{94.3} & 93.3 & 80.5\\
+    GovReport & 46.7 & 41.8 & 62.6 & \textbf{64.2} & 41.8\\
+    QMSum\dag & 48.3 & 47.1 & 72.2 & \textbf{73.8} & 57.7\\
+    MultiNews & 45.5 & 35.1 & \textbf{51.7} & 51.6 & 40.3\\
+    TREC & 85.0 & 82.1 & \textbf{94.5} & 92.6 & 88.1\\
+    TriviaQA & 57.4 & 60.1 & 91.9 & \textbf{93.8} & 61.6\\
+    SAMSum & 55.1 & 59.4 & \textbf{72.4} & 69.6 & 55.8\\
+    PassageCount\dag & 57.3 & 58.2 & 97.0 & \textbf{97.5} & 57.8\\
+    PassageRetrieval & 68.8 & 68.8 & 97.2 & \textbf{97.8} & 45.1\\
+    LCC & 62.1 & 76.0 & 88.3 & \textbf{90.8} & 74.9\\
+    RepoBench-P & 62.8 & 65.0 & \textbf{93.0} & 90.1 & 69.0\\
+    \textbf{Average} & 60.0 & 61.0 & \textbf{83.7} & 83.5 & 64.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C2b. 50\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 38.9 & 36.9 & \textbf{56.6} & 47.5 & 33.8\\
+    Qasper\dag & 61.4 & 63.8 & \textbf{81.1} & 71.4 & 70.4\\
+    MultifieldQA & 57.4 & 61.3 & \textbf{87.1} & 77.8 & 65.4\\
+    HotpotQA\dag & 68.1 & 62.7 & \textbf{90.9} & 83.6 & 74.5\\
+    2WikiMQA\dag & 64.2 & 71.3 & \textbf{93.7} & 77.0 & 78.1\\
+    MuSiQue\dag & 66.3 & 65.6 & \textbf{91.6} & 78.6 & 78.5\\
+    GovReport & 41.1 & 38.6 & \textbf{53.8} & 46.5 & 35.7\\
+    QMSum\dag & 45.3 & 42.3 & \textbf{65.2} & 58.5 & 56.7\\
+    MultiNews & 40.6 & 33.1 & \textbf{41.2} & 35.2 & 32.5\\
+    TREC & 82.7 & 78.4 & \textbf{91.1} & 80.8 & 85.0\\
+    TriviaQA & 53.0 & 49.3 & \textbf{86.8} & 74.1 & 54.8\\
+    SAMSum & 52.6 & 56.6 & \textbf{66.3} & 51.0 & 49.4\\
+    PassageCount\dag & 49.3 & 55.7 & \textbf{90.7} & 90.0 & 48.4\\
+    PassageRetrieval & 69.0 & 67.9 & \textbf{94.9} & 83.4 & 26.8\\
+    LCC & 57.0 & 74.9 & \textbf{85.6} & 74.2 & 69.1\\
+    RepoBench-P & 62.9 & 59.2 & \textbf{88.0} & 70.6 & 55.3\\
+    \textbf{Average} & 56.9 & 57.4 & \textbf{79.0} & 68.8 & 57.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption*{Table C2c. 35\% retention.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 39.2 & 34.8 & \textbf{54.4} & \textbf{54.4} & 32.0\\
+    Qasper\dag & 60.9 & 60.3 & \textbf{77.1} & 77.0 & 64.9\\
+    MultifieldQA & 56.0 & 53.1 & \textbf{81.8} & \textbf{81.8} & 62.8\\
+    HotpotQA\dag & 64.1 & 63.0 & \textbf{88.0} & \textbf{88.0} & 70.1\\
+    2WikiMQA\dag & 65.6 & 68.3 & \textbf{88.5} & 88.3 & 76.4\\
+    MuSiQue\dag & 58.8 & 63.6 & \textbf{87.9} & \textbf{87.9} & 70.8\\
+    GovReport & 36.7 & 33.4 & \textbf{45.5} & \textbf{45.5} & 35.7\\
+    QMSum\dag & 40.1 & 41.1 & \textbf{61.6} & \textbf{61.6} & 48.9\\
+    MultiNews & 35.5 & 28.0 & 35.1 & \textbf{35.6} & 29.4\\
+    TREC & 79.4 & 72.4 & 86.8 & \textbf{87.0} & 82.4\\
+    TriviaQA & 42.8 & 42.4 & 79.8 & \textbf{80.4} & 47.5\\
+    SAMSum & 50.9 & 53.3 & 62.8 & \textbf{62.9} & 46.5\\
+    PassageCount\dag & 41.3 & 54.6 & \textbf{87.3} & 87.0 & 35.5\\
+    PassageRetrieval & 61.9 & 66.1 & \textbf{88.4} & \textbf{88.4} & 21.2\\
+    LCC & 53.6 & 69.2 & \textbf{77.8} & \textbf{77.8} & 61.8\\
+    RepoBench-P & 54.6 & 57.7 & \textbf{82.0} & 81.9 & 45.6\\
+    \textbf{Average} & 52.6 & 53.8 & 74.0 & \textbf{74.1} & 52.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
+
+
+\textbf{Table C3a. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
+budget = 256 tokens (higher is better). Scores measure agreement with the full-context
+instruct model output, not ground-truth answers. Bold = best per row.
+$n = 100$ per task.}
+
+\nopagebreak
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 22.3 & 57.5 & \textbf{79.6} & 78.1 & 59.3\\
+    Qasper\dag & 12.8 & 43.9 & 67.8 & \textbf{71.5} & 44.5\\
+    MultifieldQA & 20.1 & 54.3 & \textbf{82.1} & 79.9 & 57.8\\
+    HotpotQA\dag & 24.9 & 79.4 & \textbf{93.8} & 93.1 & 82.5\\
+    2WikiMQA\dag & 12.2 & 71.6 & \textbf{90.9} & 90.7 & 73.2\\
+    MuSiQue\dag & 19.9 & 66.6 & \textbf{84.1} & 83.7 & 67.2\\
+    GovReport & 32.7 & 37.4 & 45.1 & \textbf{45.5} & 37.7\\
+    QMSum\dag & 26.2 & 41.5 & \textbf{51.8} & 51.3 & 44.0\\
+    MultiNews & 40.4 & 44.8 & \textbf{48.3} & 46.4 & 47.9\\
+    TREC & 14.5 & 20.8 & \textbf{65.0} & 64.0 & 23.7\\
+    TriviaQA & 39.7 & 81.9 & 91.6 & \textbf{92.4} & 79.2\\
+    SAMSum & 22.2 & 42.0 & \textbf{59.2} & 58.5 & 41.8\\
+    PassageCount\dag & 26.4 & 84.9 & \textbf{88.6} & 87.2 & 84.9\\
+    PassageRetrieval & 45.7 & 89.4 & \textbf{97.6} & 96.2 & 87.7\\
+    LCC & 24.0 & 39.5 & \textbf{54.9} & 50.8 & 38.8\\
+    RepoBench-P & 14.0 & 40.5 & \textbf{51.3} & 48.5 & 39.0\\
+    \textbf{Average} & 24.9 & 56.0 & \textbf{72.0} & 71.1 & 56.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\textbf{Table C3b. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
+budget = 1024 tokens (higher is better). Scores measure agreement with the full-context
+instruct model output. Bold = best per row. $n = 100$ per task.}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 27.1 & 62.9 & 87.1 & \textbf{89.5} & 68.8\\
+    Qasper\dag & 27.8 & 54.7 & \textbf{85.4} & 84.8 & 64.4\\
+    MultifieldQA & 39.9 & 63.6 & \textbf{89.8} & 89.6 & 70.2\\
+    HotpotQA\dag & 37.3 & 84.3 & 96.6 & \textbf{97.1} & 86.1\\
+    2WikiMQA\dag & 31.0 & 75.4 & 95.1 & \textbf{96.1} & 80.2\\
+    MuSiQue\dag & 29.6 & 66.0 & \textbf{91.1} & 88.4 & 73.5\\
+    GovReport & 44.5 & 46.7 & \textbf{52.9} & 51.5 & 47.6\\
+    QMSum\dag & 33.0 & 45.1 & 62.9 & \textbf{64.7} & 51.2\\
+    MultiNews & 63.0 & 63.2 & \textbf{67.1} & 66.6 & 65.1\\
+    TREC & 41.8 & 23.0 & 72.0 & \textbf{72.6} & 43.6\\
+    TriviaQA & 60.6 & 91.1 & 96.4 & \textbf{96.4} & 85.3\\
+    SAMSum & 24.6 & 51.0 & 72.0 & \textbf{73.4} & 52.2\\
+    PassageCount\dag & 1.8 & 85.6 & \textbf{94.7} & 93.8 & 85.0\\
+    PassageRetrieval & 48.5 & 88.5 & \textbf{98.9} & 98.4 & 88.6\\
+    LCC & 52.9 & 45.9 & \textbf{80.8} & 80.0 & 58.6\\
+    RepoBench-P & 28.7 & 48.2 & \textbf{67.4} & 65.8 & 45.4\\
+    \textbf{Average} & 37.0 & 62.2 & \textbf{81.9} & 81.8 & 66.6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\textbf{Table C4a. Output Faithfulness (F\textsubscript{out}, \%) per task, Mistral-7B-Instruct-v0.3,
+budget = 256 tokens (higher is better). Scores measure agreement with the full-context
+instruct model output, not ground-truth answers. Bold = best per row.
+$n = 100$ per task.}
+
+\nopagebreak
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 13.5 & 49.3 & \textbf{68.5} & 63.4 & 48.0\\
+    Qasper\dag & 16.3 & 43.6 & \textbf{65.1} & 62.0 & 42.9\\
+    MultifieldQA & 23.5 & 40.2 & \textbf{69.2} & 67.8 & 41.6\\
+    HotpotQA\dag & 30.1 & 61.4 & 83.4 & \textbf{83.4} & 63.3\\
+    2WikiMQA\dag & 13.1 & 66.4 & 78.7 & \textbf{80.8} & 65.2\\
+    MuSiQue\dag & 18.0 & 54.7 & \textbf{75.9} & 74.8 & 55.3\\
+    GovReport & 30.0 & 28.5 & \textbf{42.5} & 40.9 & 30.4\\
+    QMSum\dag & 23.9 & 37.7 & \textbf{51.1} & 49.2 & 39.9\\
+    MultiNews & 37.6 & 38.4 & \textbf{44.8} & 44.2 & 42.8\\
+    TREC & 14.2 & 32.4 & 49.2 & \textbf{52.6} & 33.8\\
+    TriviaQA & 39.9 & 85.2 & 92.6 & \textbf{93.4} & 80.7\\
+    SAMSum & 47.2 & 57.6 & 69.5 & \textbf{70.8} & 57.4\\
+    PassageCount\dag & 4.6 & 22.4 & \textbf{44.1} & 41.3 & 20.7\\
+    PassageRetrieval & 49.1 & 62.0 & \textbf{92.5} & 92.0 & 61.0\\
+    LCC & 29.6 & 40.3 & \textbf{52.4} & 51.4 & 41.0\\
+    RepoBench-P & 20.2 & 33.5 & \textbf{42.4} & 39.2 & 30.9\\
+    \textbf{Average} & 25.7 & 47.1 & \textbf{63.9} & 63.0 & 47.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\textbf{Table C4b. Output Faithfulness (\%) per task, Mistral-7B-Instruct-v0.3,
+budget = 1024 tokens (higher is better). Bold = best per row.
+$n = 100$ per task.}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Naive & Streaming & SnapKV & Pyr & Random\\
+\midrule
+    NarrativeQA\dag & 20.3 & 60.0 & \textbf{84.8} & 81.6 & 65.4\\
+    Qasper\dag & 25.0 & 54.4 & \textbf{81.2} & 77.3 & 59.4\\
+    MultifieldQA & 39.5 & 52.4 & 76.4 & \textbf{76.8} & 56.3\\
+    HotpotQA\dag & 37.5 & 69.5 & \textbf{93.9} & 91.8 & 73.7\\
+    2WikiMQA\dag & 29.1 & 67.4 & 85.2 & \textbf{88.5} & 72.1\\
+    MuSiQue\dag & 20.6 & 61.0 & \textbf{85.0} & 83.4 & 65.1\\
+    GovReport & 39.5 & 37.0 & \textbf{46.7} & 46.2 & 40.3\\
+    QMSum\dag & 32.5 & 42.0 & \textbf{63.2} & 60.9 & 47.2\\
+    MultiNews & 57.3 & 56.5 & \textbf{62.6} & 62.2 & 59.5\\
+    TREC & 15.0 & 35.1 & \textbf{64.6} & 63.8 & 44.9\\
+    TriviaQA & 60.9 & 89.1 & \textbf{96.2} & 94.7 & 84.6\\
+    SAMSum & 56.3 & 70.3 & \textbf{82.1} & 78.8 & 64.4\\
+    PassageCount\dag & 4.9 & 21.1 & 68.7 & \textbf{71.9} & 23.3\\
+    PassageRetrieval & 47.0 & 62.5 & \textbf{97.0} & 95.5 & 67.0\\
+    LCC & 35.0 & 47.1 & \textbf{68.7} & 68.1 & 49.8\\
+    RepoBench-P & 22.0 & 43.1 & \textbf{61.5} & 56.8 & 35.9\\
+    \textbf{Average} & 33.9 & 54.3 & \textbf{76.1} & 74.9 & 56.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
+
+\section{Appendix D: Gap Geometry Schematic}\label{appendix-gap-geometries}
 
 Here is a graphical representation of the gap geometries used in (Table~\ref{tab:t2}).  
 Each bar represents the token sequence at the token sequence at $r = 0.65$ retention.
@@ -1234,967 +2200,3 @@ for visibility.
 \label{fig:gap-geometries}
 \end{center}
 
-\section{Appendix B: Ground-Truth Accuracy --- Per-Task
-Results}\label{appendix-a-ground-truth-accuracy-per-task-results}
-
-\textbf{Tables A1a--A1c. Ground-truth accuracy per task, Llama-3.1-8B
-(higher is better). Bold = best compressed method per row; ``Full'' is
-the reference.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A1a. 65\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 6.4 & 4.9 & 5.7 & 5.6 & 5.5 & \textbf{6.6}\\
-    Qasper\dag & 12.7 & 10.2 & 9.5 & 11.3 & \textbf{11.8} & 10.7\\
-    MultifieldQA & 27.8 & 27.0 & 26.3 & \textbf{30.2} & 29.4 & 30.1\\
-    HotpotQA\dag & 11.2 & 9.6 & 9.0 & 9.9 & \textbf{10.2} & 9.7\\
-    2WikiMQA\dag & 13.7 & 12.6 & 14.1 & 13.9 & 13.7 & \textbf{14.5}\\
-    MuSiQue\dag & 7.3 & 7.0 & 5.8 & \textbf{7.2} & 7.1 & 6.8\\
-    GovReport & 20.8 & 19.8 & 19.2 & 19.6 & \textbf{20.1} & 19.8\\
-    QMSum\dag & 10.7 & \textbf{11.5} & 10.1 & 9.7 & 9.4 & 10.4\\
-    MultiNews & 18.5 & 16.5 & 17.5 & \textbf{18.1} & 17.9 & 16.7\\
-    TREC & 75.0 & 66.0 & 68.0 & \textbf{71.0} & \textbf{71.0} & 70.0\\
-    TriviaQA & 17.8 & 17.3 & \textbf{17.5} & \textbf{17.5} & \textbf{17.5} & 17.3\\
-    SAMSum & 15.9 & 16.5 & \textbf{17.1} & 16.2 & 16.3 & 15.8\\
-    PassageCount\dag & 2.0 & 1.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
-    PassageRetrieval & 41.0 & 37.0 & 37.0 & \textbf{44.0} & \textbf{44.0} & 35.0\\
-    LCC & 68.1 & 63.4 & 67.3 & 68.1 & \textbf{68.5} & 67.7\\
-    RepoBench-P & 55.6 & 53.9 & 53.2 & 55.4 & \textbf{56.0} & 53.3\\
-    \textbf{Average} & 25.3 & 23.4 & 23.8 & 25.0 & \textbf{25.1} & 24.2\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A1b. 50\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 6.4 & 5.7 & 5.5 & 6.7 & \textbf{6.8} & 4.4\\
-    Qasper\dag & 12.7 & 8.6 & 9.1 & \textbf{11.1} & 9.8 & 9.7\\
-    MultifieldQA & 27.8 & 23.0 & 25.3 & 29.2 & \textbf{29.5} & 28.0\\
-    HotpotQA\dag & 11.2 & 8.9 & 9.6 & \textbf{9.7} & 9.6 & 9.4\\
-    2WikiMQA\dag & 13.7 & 12.7 & 13.8 & \textbf{14.0} & 13.8 & 13.8\\
-    MuSiQue\dag & 7.3 & 5.8 & 5.3 & \textbf{7.0} & 6.8 & 5.5\\
-    GovReport & 20.8 & 19.5 & 19.0 & \textbf{20.0} & 19.5 & 19.8\\
-    QMSum\dag & 10.7 & 9.5 & 9.3 & \textbf{9.7} & \textbf{9.7} & \textbf{9.7}\\
-    MultiNews & 18.5 & 17.5 & \textbf{17.7} & 16.1 & 15.4 & 16.8\\
-    TREC & 75.0 & 63.0 & 67.0 & \textbf{71.0} & 68.0 & 70.0\\
-    TriviaQA & 17.8 & 17.4 & \textbf{17.5} & 17.4 & 17.3 & 16.9\\
-    SAMSum & 15.9 & \textbf{17.7} & 17.6 & 16.1 & 17.6 & 16.0\\
-    PassageCount\dag & 2.0 & 2.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
-    PassageRetrieval & 41.0 & 21.0 & 36.0 & \textbf{44.0} & 43.0 & 24.0\\
-    LCC & 68.1 & 61.6 & 66.8 & 68.1 & 63.9 & \textbf{68.9}\\
-    RepoBench-P & 55.6 & 51.4 & 53.8 & \textbf{55.7} & 52.8 & 53.9\\
-    \textbf{Average} & 25.3 & 21.6 & 23.5 & \textbf{24.9} & 24.2 & 23.1\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A1c. 35\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 6.4 & \textbf{7.8} & 6.3 & 6.4 & 6.4 & 6.4\\
-    Qasper\dag & 12.7 & 7.7 & 7.7 & \textbf{10.8} & \textbf{10.8} & 8.8\\
-    MultifieldQA & 27.8 & 21.2 & 23.8 & \textbf{30.2} & 30.0 & 26.5\\
-    HotpotQA\dag & 11.2 & \textbf{11.4} & 9.5 & 10.0 & 10.0 & 9.1\\
-    2WikiMQA\dag & 13.7 & 11.0 & 12.4 & \textbf{14.6} & \textbf{14.6} & 12.2\\
-    MuSiQue\dag & 7.3 & 4.7 & 5.0 & \textbf{6.5} & \textbf{6.5} & 5.1\\
-    GovReport & 20.8 & 18.7 & 18.5 & 18.9 & \textbf{19.0} & 18.6\\
-    QMSum\dag & 10.7 & 9.9 & 9.8 & \textbf{10.2} & \textbf{10.2} & 9.7\\
-    MultiNews & 18.5 & \textbf{16.7} & 16.1 & 15.7 & 15.8 & 15.2\\
-    TREC & 75.0 & 60.0 & 64.0 & \textbf{69.0} & \textbf{69.0} & 65.0\\
-    TriviaQA & 17.8 & 17.3 & \textbf{18.4} & 17.4 & 17.4 & 17.7\\
-    SAMSum & 15.9 & 17.6 & \textbf{18.5} & 17.3 & 17.3 & 17.3\\
-    PassageCount\dag & 2.0 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & \textbf{3.0}\\
-    PassageRetrieval & 41.0 & 12.0 & 37.0 & \textbf{44.0} & \textbf{44.0} & 28.0\\
-    LCC & 68.1 & 62.4 & 65.9 & 67.0 & 67.0 & \textbf{68.9}\\
-    RepoBench-P & 55.6 & 50.6 & 53.9 & \textbf{55.1} & \textbf{55.1} & 52.2\\
-    \textbf{Average} & 25.3 & 20.8 & 23.1 & \textbf{24.8} & \textbf{24.8} & 22.7\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Tables A2a--A2c. Ground-truth accuracy per task, Mistral-7B-v0.3
-(higher is better). Bold = best compressed method per row; Full is the
-reference.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A2a. 65\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 5.1 & 2.7 & \textbf{5.4} & 5.1 & 4.1 & 4.6\\
-    Qasper\dag & 5.3 & 4.3 & \textbf{5.1} & \textbf{5.1} & 4.8 & 4.5\\
-    MultifieldQA & 25.3 & 22.1 & 23.2 & 24.9 & 24.8 & \textbf{25.7}\\
-    HotpotQA\dag & 10.5 & 10.6 & 9.9 & 10.7 & 10.6 & \textbf{11.5}\\
-    2WikiMQA\dag & 11.5 & 9.8 & 11.2 & \textbf{11.7} & \textbf{11.7} & 11.2\\
-    MuSiQue\dag & 5.1 & 3.9 & 3.9 & \textbf{5.1} & \textbf{5.1} & 4.7\\
-    GovReport & 20.0 & 19.7 & 19.5 & 19.8 & \textbf{20.0} & 19.2\\
-    QMSum\dag & 8.0 & \textbf{8.4} & 8.2 & 7.9 & 7.9 & 7.7\\
-    MultiNews & 18.1 & 17.2 & 17.1 & 17.2 & 17.3 & \textbf{17.5}\\
-    TREC & 72.0 & 67.0 & 69.0 & 70.0 & \textbf{71.0} & \textbf{71.0}\\
-    TriviaQA & 23.1 & 24.2 & \textbf{24.6} & 23.4 & 23.3 & 24.5\\
-    SAMSum & 16.9 & 17.8 & \textbf{18.6} & 17.9 & 18.1 & 17.5\\
-    PassageCount\dag & 1.0 & \textbf{3.0} & 1.0 & 1.0 & 1.0 & 2.0\\
-    PassageRetrieval & 39.0 & 26.0 & 30.0 & \textbf{39.0} & \textbf{39.0} & 28.0\\
-    LCC & 62.9 & 60.2 & 62.4 & \textbf{63.2} & \textbf{63.2} & 62.6\\
-    RepoBench-P & 53.9 & \textbf{54.4} & 54.0 & 54.1 & 54.0 & 54.1\\
-    \textbf{Average} & 23.6 & 22.0 & 22.7 & \textbf{23.5} & 23.5 & 22.9\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A2b. 50\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 5.1 & 4.7 & 4.5 & \textbf{5.1} & 5.0 & 4.4\\
-    Qasper\dag & 5.3 & 4.5 & 4.5 & \textbf{4.7} & 4.4 & 4.4\\
-    MultifieldQA & 25.3 & 18.0 & 23.4 & 25.0 & \textbf{25.6} & 24.6\\
-    HotpotQA\dag & 10.5 & 10.3 & \textbf{10.9} & 10.5 & 10.7 & 10.3\\
-    2WikiMQA\dag & 11.5 & 9.5 & 11.4 & 11.4 & 11.8 & \textbf{12.1}\\
-    MuSiQue\dag & 5.1 & 4.7 & 4.1 & \textbf{5.3} & 5.1 & 4.6\\
-    GovReport & 20.0 & 19.1 & 18.5 & \textbf{19.5} & 18.4 & 18.6\\
-    QMSum\dag & 8.0 & 8.0 & \textbf{8.1} & 7.6 & 7.5 & 7.8\\
-    MultiNews & 18.1 & \textbf{16.7} & 16.4 & 16.4 & 15.6 & 16.5\\
-    TREC & 72.0 & 62.0 & 66.0 & \textbf{70.0} & 67.0 & \textbf{70.0}\\
-    TriviaQA & 23.1 & 26.1 & 24.1 & 23.9 & 23.8 & \textbf{27.1}\\
-    SAMSum & 16.9 & 17.3 & 17.2 & 17.1 & \textbf{19.1} & 17.2\\
-    PassageCount\dag & 1.0 & 3.0 & 1.0 & 1.0 & 1.0 & \textbf{5.0}\\
-    PassageRetrieval & 39.0 & 23.0 & 26.0 & \textbf{39.0} & 38.0 & 27.0\\
-    LCC & 62.9 & 58.9 & \textbf{64.8} & 62.9 & 60.1 & 61.3\\
-    RepoBench-P & 53.9 & 52.2 & 53.3 & \textbf{54.1} & 53.8 & 53.5\\
-    \textbf{Average} & 23.6 & 21.1 & 22.1 & \textbf{23.3} & 22.9 & 22.8\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table A2c. 35\% retention.}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 5.1 & 3.9 & 4.7 & \textbf{5.1} & \textbf{5.1} & 3.6\\
-    Qasper\dag & 5.3 & 4.0 & 4.1 & \textbf{4.9} & 4.8 & 3.9\\
-    MultifieldQA & 25.3 & 18.2 & 19.4 & \textbf{25.1} & \textbf{25.1} & 22.6\\
-    HotpotQA\dag & 10.5 & 11.0 & \textbf{11.3} & 10.4 & 10.4 & 10.9\\
-    2WikiMQA\dag & 11.5 & 11.6 & \textbf{12.5} & 11.2 & 11.2 & 11.4\\
-    MuSiQue\dag & 5.1 & 4.6 & 3.6 & \textbf{5.2} & \textbf{5.2} & 3.9\\
-    GovReport & 20.0 & \textbf{18.6} & 18.0 & \textbf{18.6} & \textbf{18.6} & 18.4\\
-    QMSum\dag & 8.0 & 7.8 & \textbf{8.1} & 7.8 & 7.8 & 8.0\\
-    MultiNews & 18.1 & \textbf{16.5} & 15.1 & 15.7 & 15.7 & 15.7\\
-    TREC & 72.0 & 60.0 & 62.0 & 66.0 & 66.0 & \textbf{69.0}\\
-    TriviaQA & 23.1 & 25.3 & 25.8 & 23.7 & 23.7 & \textbf{28.4}\\
-    SAMSum & 16.9 & 17.2 & \textbf{18.4} & 17.8 & 17.8 & 17.2\\
-    PassageCount\dag & 1.0 & 3.0 & 1.0 & 1.0 & 1.0 & \textbf{5.0}\\
-    PassageRetrieval & 39.0 & 15.0 & 22.0 & \textbf{39.0} & \textbf{39.0} & 18.0\\
-    LCC & 62.9 & 57.4 & \textbf{63.4} & 62.3 & 62.3 & 60.9\\
-    RepoBench-P & 53.9 & 49.5 & 52.3 & \textbf{53.7} & \textbf{53.7} & 52.2\\
-    \textbf{Average} & 23.6 & 20.2 & 21.4 & \textbf{23.0} & 23.0 & 21.8\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\clearpage
-\subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
-
-
-\textbf{Table A3a. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row.
-$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 27.0 & 9.8 & 20.8 & \textbf{26.5} & 25.1 & 20.9\\
-    Qasper\dag & 42.4 & 11.4 & 23.3 & 34.5 & \textbf{38.1} & 24.2\\
-    MultifieldQA & 45.3 & 18.7 & 32.0 & \textbf{45.2} & 44.6 & 34.3\\
-    HotpotQA\dag & 47.9 & 21.9 & 39.7 & \textbf{47.2} & 46.7 & 40.6\\
-    2WikiMQA\dag & 48.9 & 10.8 & 43.7 & 47.0 & \textbf{47.9} & 41.5\\
-    MuSiQue\dag & 22.6 & 4.5 & 16.5 & 21.3 & \textbf{21.8} & 17.3\\
-    GovReport & 21.5 & 15.1 & 16.4 & 18.3 & \textbf{18.4} & 16.5\\
-    QMSum\dag & 19.2 & 15.9 & 18.0 & \textbf{18.9} & 18.8 & 18.7\\
-    MultiNews & 18.2 & 15.3 & 14.9 & 15.7 & 15.3 & \textbf{15.7}\\
-    TREC & 18.0 & 6.0 & 5.0 & 19.0 & \textbf{26.0} & 3.0\\
-    TriviaQA & 75.4 & 43.8 & 72.8 & 75.7 & \textbf{76.0} & 71.4\\
-    SAMSum & 14.5 & \textbf{24.9} & 16.0 & 14.8 & 14.0 & 15.5\\
-    PassageCount\dag & 3.0 & 0.0 & \textbf{3.0} & 3.0 & 3.0 & 3.0\\
-    PassageRetrieval & 67.0 & 3.0 & 63.0 & \textbf{67.0} & 67.0 & 62.0\\
-    LCC & 19.8 & \textbf{34.9} & 20.7 & 19.7 & 19.5 & 20.6\\
-    RepoBench-P & 17.0 & \textbf{33.9} & 17.3 & 17.1 & 16.6 & 16.6\\
-    \textbf{Average} & 31.7 & 16.9 & 26.4 & 30.7 & \textbf{31.2} & 26.4\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\textbf{Table A3b. Ground-truth accuracy (\%) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row. $n = 100$ per task.
-\(\dag\) = low full-context score; results noisier.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 27.0 & 12.6 & 23.0 & 25.2 & \textbf{26.4} & 24.1\\
-    Qasper\dag & 42.4 & 16.3 & 25.7 & 41.0 & \textbf{41.4} & 36.3\\
-    MultifieldQA & 45.3 & 29.2 & 34.9 & 45.3 & \textbf{46.0} & 41.6\\
-    HotpotQA\dag & 47.9 & 26.7 & 43.0 & \textbf{48.2} & 47.7 & 42.8\\
-    2WikiMQA\dag & 48.9 & 26.6 & 45.6 & 48.2 & \textbf{49.2} & 43.9\\
-    MuSiQue\dag & 22.6 & 11.8 & 15.6 & 22.3 & 21.6 & \textbf{23.6}\\
-    GovReport & 21.5 & 18.1 & 17.9 & 19.3 & \textbf{19.4} & 18.2\\
-    QMSum\dag & 19.2 & 17.0 & 18.0 & 19.1 & \textbf{19.2} & 18.7\\
-    MultiNews & 18.2 & 17.7 & 17.7 & 17.9 & \textbf{18.0} & 17.8\\
-    TREC & 18.0 & 15.0 & 4.0 & 20.0 & 21.0 & \textbf{22.0}\\
-    TriviaQA & 75.4 & 61.7 & 75.5 & \textbf{76.0} & 75.7 & 74.8\\
-    SAMSum & 14.5 & \textbf{16.0} & 15.9 & 14.4 & 14.7 & 14.4\\
-    PassageCount\dag & 3.0 & 2.0 & \textbf{3.0} & 3.0 & 3.0 & 3.0\\
-    PassageRetrieval & 67.0 & 10.0 & 54.0 & \textbf{67.0} & 67.0 & 60.0\\
-    LCC & 19.8 & \textbf{20.6} & 20.1 & 19.9 & 19.5 & 19.9\\
-    RepoBench-P & 17.0 & \textbf{20.5} & 17.1 & 16.9 & 16.8 & 17.4\\
-    \textbf{Average} & 31.7 & 20.1 & 26.9 & 31.5 & \textbf{31.6} & 29.9\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-
-\textbf{Table A4a. Ground-truth accuracy (\%) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (higher is better). ``Full'' is the reference and is not bolded.
-Bold = best compressed method per row.
-$n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
-
-\nopagebreak
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 22.2 & 6.8 & 15.2 & 19.8 & \textbf{20.5} & 16.5\\
-    Qasper\dag & 38.5 & 8.9 & 20.2 & 31.7 & \textbf{31.7} & 22.5\\
-    MultifieldQA & 42.2 & 17.6 & 27.8 & \textbf{40.6} & 40.2 & 26.8\\
-    HotpotQA\dag & 42.3 & 21.0 & 31.0 & \textbf{41.8} & 41.8 & 32.0\\
-    2WikiMQA\dag & 40.3 & 13.9 & 34.4 & 37.3 & \textbf{37.4} & 33.0\\
-    MuSiQue\dag & 15.7 & 6.8 & 12.9 & 17.8 & \textbf{18.4} & 12.1\\
-    GovReport & 22.6 & 15.0 & 14.9 & \textbf{18.5} & 17.7 & 15.3\\
-    QMSum\dag & 19.5 & 15.9 & 17.6 & 18.6 & \textbf{19.0} & 17.7\\
-    MultiNews & 18.6 & 15.1 & 15.0 & \textbf{16.4} & 16.3 & 16.0\\
-    TREC & 33.0 & \textbf{36.0} & 16.0 & 34.0 & 36.0 & 19.0\\
-    TriviaQA & 81.8 & 41.4 & 77.7 & 80.1 & \textbf{83.3} & 75.3\\
-    SAMSum & 40.4 & 28.5 & 33.3 & 38.9 & \textbf{39.3} & 33.4\\
-    PassageCount\dag & 3.0 & 1.0 & \textbf{4.0} & 2.0 & 1.0 & 3.0\\
-    PassageRetrieval & 56.0 & 3.0 & 15.0 & 56.0 & \textbf{57.0} & 16.0\\
-    LCC & 18.1 & 16.7 & \textbf{18.9} & 18.1 & 18.2 & 18.3\\
-    RepoBench-P & 30.0 & 19.6 & 27.5 & \textbf{29.9} & 27.9 & 28.2\\
-    \textbf{Average} & 32.8 & 16.7 & 23.8 & 31.3 & \textbf{31.6} & 24.1\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\textbf{Table A4b. Ground-truth accuracy (\%) per task,
-Mistral-7B-Instruct-v0.3, budget = 1024 tokens (higher is better).
-Full = uncompressed model. Bold = best compressed method per row.
-\dag{}Long-context task. $n = 100$ per task.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 22.2 & 9.2 & 17.6 & \textbf{23.4} & 22.4 & 21.1\\
-    Qasper\dag & 38.5 & 13.3 & 24.9 & \textbf{34.3} & 33.6 & 28.6\\
-    MultifieldQA & 42.2 & 27.6 & 31.0 & \textbf{42.5} & 42.4 & 37.0\\
-    HotpotQA\dag & 42.3 & 25.1 & 37.7 & \textbf{42.6} & 42.2 & 40.3\\
-    2WikiMQA\dag & 40.3 & 21.7 & 35.2 & 37.6 & \textbf{39.1} & 35.5\\
-    MuSiQue\dag & 15.7 & 9.5 & 11.7 & \textbf{16.4} & 14.8 & 13.0\\
-    GovReport & 22.6 & 17.6 & 17.6 & \textbf{19.5} & 18.9 & 18.7\\
-    QMSum\dag & 19.5 & 17.4 & 17.9 & 19.1 & \textbf{19.4} & 18.6\\
-    MultiNews & 18.6 & 17.8 & \textbf{18.2} & 17.9 & 18.1 & 18.2\\
-    TREC & 33.0 & \textbf{38.0} & 18.0 & 33.0 & 30.0 & 22.0\\
-    TriviaQA & 81.8 & 60.2 & 83.0 & 81.5 & \textbf{84.1} & 79.4\\
-    SAMSum & 40.4 & 32.6 & 37.7 & 40.6 & \textbf{40.7} & 36.7\\
-    PassageCount\dag & 3.0 & 0.0 & \textbf{3.0} & 3.0 & 2.0 & 1.0\\
-    PassageRetrieval & 56.0 & 6.0 & 16.0 & 56.0 & \textbf{57.0} & 23.0\\
-    LCC & 18.1 & 17.5 & 18.8 & 18.3 & \textbf{18.8} & 18.3\\
-    RepoBench-P & 30.0 & 20.2 & 27.8 & \textbf{30.2} & 29.4 & 27.9\\
-    \textbf{Average} & 32.8 & 20.9 & 26.0 & \textbf{32.2} & 32.1 & 27.4\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\clearpage
-\hypertarget{appendix-b-wtv-faithfulness-per-task-results}{%
-\section{Appendix C: WTV Faithfulness --- Per-Task
-Results}\label{appendix-b-wtv-faithfulness-per-task-results}}
-
-\textbf{Tables B1a--B1c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Llama-3.1-8B
-(lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B1a. 65\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.082 & 0.066 & 0.017 & \textbf{0.015} & 0.050\\
-    Qasper\dag & 0.161 & 0.115 & 0.054 & \textbf{0.045} & 0.093\\
-    MultifieldQA & 0.131 & 0.102 & 0.025 & \textbf{0.019} & 0.076\\
-    HotpotQA\dag & 0.159 & 0.054 & \textbf{0.008} & 0.008 & 0.032\\
-    2WikiMQA\dag & 0.172 & 0.049 & 0.009 & \textbf{0.007} & 0.030\\
-    MuSiQue\dag & 0.163 & 0.054 & \textbf{0.008} & 0.009 & 0.032\\
-    GovReport & 0.115 & 0.192 & 0.078 & \textbf{0.051} & 0.126\\
-    QMSum\dag & 0.123 & 0.119 & 0.068 & \textbf{0.052} & 0.079\\
-    MultiNews & 0.232 & 0.321 & 0.163 & \textbf{0.126} & 0.205\\
-    TREC & 0.137 & 0.007 & \textbf{0.001} & 0.002 & 0.005\\
-    TriviaQA & 0.138 & 0.021 & \textbf{0.001} & 0.002 & 0.024\\
-    SAMSum & 0.065 & 0.062 & 0.020 & \textbf{0.019} & 0.045\\
-    PassageCount\dag & 0.122 & 0.009 & \textbf{0.001} & 0.002 & 0.007\\
-    PassageRetrieval & 0.184 & 0.032 & \textbf{0.002} & 0.002 & 0.021\\
-    LCC & 0.140 & 0.076 & \textbf{0.017} & 0.019 & 0.066\\
-    RepoBench-P & 0.105 & 0.074 & \textbf{0.011} & 0.013 & 0.077\\
-    \textbf{Average} & 0.139 & 0.085 & 0.030 & \textbf{0.025} & 0.061\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B1b. 50\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.104 & 0.080 & \textbf{0.028} & 0.110 & 0.067\\
-    Qasper\dag & 0.210 & 0.165 & \textbf{0.083} & 0.122 & 0.128\\
-    MultifieldQA & 0.150 & 0.131 & \textbf{0.039} & 0.056 & 0.103\\
-    HotpotQA\dag & 0.159 & 0.063 & \textbf{0.012} & 0.025 & 0.045\\
-    2WikiMQA\dag & 0.194 & 0.068 & \textbf{0.018} & 0.029 & 0.043\\
-    MuSiQue\dag & 0.156 & 0.065 & \textbf{0.013} & 0.024 & 0.044\\
-    GovReport & 0.158 & 0.224 & 0.114 & \textbf{0.099} & 0.166\\
-    QMSum\dag & 0.156 & 0.154 & 0.096 & \textbf{0.089} & 0.106\\
-    MultiNews & 0.292 & 0.363 & 0.231 & \textbf{0.224} & 0.273\\
-    TREC & 0.173 & 0.010 & \textbf{0.003} & 0.007 & 0.008\\
-    TriviaQA & 0.169 & 0.035 & \textbf{0.002} & 0.013 & 0.033\\
-    SAMSum & 0.073 & 0.078 & \textbf{0.032} & 0.062 & 0.064\\
-    PassageCount\dag & 0.120 & 0.012 & \textbf{0.002} & 0.005 & 0.010\\
-    PassageRetrieval & 0.191 & 0.041 & \textbf{0.004} & 0.006 & 0.029\\
-    LCC & 0.164 & 0.097 & \textbf{0.036} & 0.087 & 0.093\\
-    RepoBench-P & 0.124 & 0.094 & \textbf{0.023} & 0.060 & 0.104\\
-    \textbf{Average} & 0.162 & 0.105 & \textbf{0.046} & 0.064 & 0.082\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B1c. 35\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.127 & 0.097 & \textbf{0.043} & \textbf{0.043} & 0.089\\
-    Qasper\dag & 0.260 & 0.208 & \textbf{0.120} & 0.120 & 0.165\\
-    MultifieldQA & 0.192 & 0.155 & \textbf{0.062} & \textbf{0.062} & 0.135\\
-    HotpotQA\dag & 0.188 & 0.075 & \textbf{0.018} & 0.018 & 0.057\\
-    2WikiMQA\dag & 0.226 & 0.074 & \textbf{0.028} & 0.028 & 0.055\\
-    MuSiQue\dag & 0.192 & 0.077 & \textbf{0.020} & 0.021 & 0.055\\
-    GovReport & 0.200 & 0.258 & \textbf{0.157} & \textbf{0.157} & 0.210\\
-    QMSum\dag & 0.184 & 0.185 & \textbf{0.126} & \textbf{0.126} & 0.139\\
-    MultiNews & 0.353 & 0.406 & \textbf{0.306} & \textbf{0.306} & 0.347\\
-    TREC & 0.209 & 0.015 & \textbf{0.004} & \textbf{0.004} & 0.009\\
-    TriviaQA & 0.248 & 0.068 & \textbf{0.004} & \textbf{0.004} & 0.043\\
-    SAMSum & 0.093 & 0.098 & \textbf{0.050} & \textbf{0.050} & 0.085\\
-    PassageCount\dag & 0.147 & 0.014 & \textbf{0.002} & \textbf{0.002} & 0.013\\
-    PassageRetrieval & 0.225 & 0.047 & \textbf{0.005} & \textbf{0.005} & 0.038\\
-    LCC & 0.200 & 0.122 & 0.062 & \textbf{0.061} & 0.130\\
-    RepoBench-P & 0.151 & 0.113 & \textbf{0.040} & \textbf{0.040} & 0.147\\
-    \textbf{Average} & 0.200 & 0.126 & \textbf{0.065} & 0.065 & 0.107\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Tables B2a--B2c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Mistral-7B-v0.3
-(lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B2a. 65\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.039 & 0.097 & 0.011 & \textbf{0.010} & 0.066\\
-    Qasper\dag & 0.107 & 0.099 & \textbf{0.029} & 0.031 & 0.065\\
-    MultifieldQA & 0.109 & 0.124 & \textbf{0.021} & 0.021 & 0.075\\
-    HotpotQA\dag & 0.156 & 0.150 & \textbf{0.013} & 0.018 & 0.071\\
-    2WikiMQA\dag & 0.178 & 0.137 & \textbf{0.013} & 0.019 & 0.075\\
-    MuSiQue\dag & 0.146 & 0.141 & \textbf{0.014} & 0.019 & 0.069\\
-    GovReport & 0.097 & 0.172 & 0.054 & \textbf{0.048} & 0.114\\
-    QMSum\dag & 0.105 & 0.149 & 0.042 & \textbf{0.037} & 0.087\\
-    MultiNews & 0.221 & 0.332 & 0.141 & \textbf{0.126} & 0.197\\
-    TREC & 0.044 & 0.081 & \textbf{0.023} & 0.027 & 0.059\\
-    TriviaQA & 0.114 & 0.113 & \textbf{0.009} & 0.011 & 0.076\\
-    SAMSum & 0.066 & 0.087 & \textbf{0.025} & 0.026 & 0.070\\
-    PassageCount\dag & 0.095 & 0.100 & 0.005 & \textbf{0.005} & 0.073\\
-    PassageRetrieval & 0.147 & 0.144 & \textbf{0.007} & 0.010 & 0.147\\
-    LCC & 0.131 & 0.078 & \textbf{0.018} & 0.021 & 0.070\\
-    RepoBench-P & 0.103 & 0.106 & \textbf{0.012} & 0.016 & 0.086\\
-    \textbf{Average} & 0.116 & 0.132 & \textbf{0.027} & 0.028 & 0.088\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B2b. 50\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.058 & 0.106 & \textbf{0.018} & 0.045 & 0.088\\
-    Qasper\dag & 0.131 & 0.130 & \textbf{0.048} & 0.089 & 0.087\\
-    MultifieldQA & 0.117 & 0.143 & \textbf{0.033} & 0.060 & 0.105\\
-    HotpotQA\dag & 0.152 & 0.173 & \textbf{0.022} & 0.065 & 0.096\\
-    2WikiMQA\dag & 0.190 & 0.167 & \textbf{0.024} & 0.082 & 0.097\\
-    MuSiQue\dag & 0.144 & 0.164 & \textbf{0.023} & 0.066 & 0.096\\
-    GovReport & 0.130 & 0.195 & \textbf{0.083} & 0.099 & 0.151\\
-    QMSum\dag & 0.131 & 0.171 & \textbf{0.064} & 0.075 & 0.117\\
-    MultiNews & 0.280 & 0.370 & \textbf{0.211} & 0.222 & 0.261\\
-    TREC & 0.053 & 0.093 & \textbf{0.037} & 0.064 & 0.078\\
-    TriviaQA & 0.136 & 0.147 & \textbf{0.016} & 0.047 & 0.104\\
-    SAMSum & 0.073 & 0.100 & \textbf{0.038} & 0.062 & 0.094\\
-    PassageCount\dag & 0.106 & 0.106 & \textbf{0.009} & 0.017 & 0.103\\
-    PassageRetrieval & 0.147 & 0.157 & \textbf{0.013} & 0.047 & 0.216\\
-    LCC & 0.153 & 0.095 & \textbf{0.034} & 0.078 & 0.102\\
-    RepoBench-P & 0.117 & 0.125 & \textbf{0.024} & 0.073 & 0.125\\
-    \textbf{Average} & 0.132 & 0.153 & \textbf{0.044} & 0.074 & 0.120\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B2c. 35\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 0.068 & 0.117 & \textbf{0.026} & \textbf{0.026} & 0.107\\
-    Qasper\dag & 0.151 & 0.151 & \textbf{0.071} & \textbf{0.071} & 0.117\\
-    MultifieldQA & 0.139 & 0.159 & \textbf{0.053} & \textbf{0.053} & 0.134\\
-    HotpotQA\dag & 0.182 & 0.193 & \textbf{0.036} & \textbf{0.036} & 0.127\\
-    2WikiMQA\dag & 0.219 & 0.195 & \textbf{0.041} & \textbf{0.041} & 0.129\\
-    MuSiQue\dag & 0.172 & 0.180 & \textbf{0.038} & \textbf{0.038} & 0.128\\
-    GovReport & 0.160 & 0.220 & \textbf{0.122} & \textbf{0.122} & 0.191\\
-    QMSum\dag & 0.154 & 0.189 & \textbf{0.088} & \textbf{0.088} & 0.146\\
-    MultiNews & 0.334 & 0.403 & 0.281 & \textbf{0.281} & 0.326\\
-    TREC & 0.069 & 0.109 & \textbf{0.058} & \textbf{0.058} & 0.100\\
-    TriviaQA & 0.187 & 0.194 & \textbf{0.030} & \textbf{0.030} & 0.143\\
-    SAMSum & 0.095 & 0.120 & \textbf{0.058} & \textbf{0.058} & 0.121\\
-    PassageCount\dag & 0.133 & 0.118 & \textbf{0.014} & \textbf{0.014} & 0.135\\
-    PassageRetrieval & 0.180 & 0.169 & \textbf{0.024} & \textbf{0.024} & 0.280\\
-    LCC & 0.185 & 0.120 & \textbf{0.062} & \textbf{0.062} & 0.136\\
-    RepoBench-P & 0.147 & 0.146 & \textbf{0.042} & 0.042 & 0.169\\
-    \textbf{Average} & 0.161 & 0.174 & 0.065 & \textbf{0.065} & 0.156\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Table B3a. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B3a. Llama-3.1-8B-Instruct, $b$=256.}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr\\
-\midrule
-    NarrativeQA\dag & 0.574 & 0.258 & \textbf{0.125} & 0.134\\
-    Qasper\dag & 0.670 & 0.348 & 0.201 & \textbf{0.191}\\
-    MultifieldQA & 0.556 & 0.314 & \textbf{0.162} & \textbf{0.162}\\
-    HotpotQA\dag & 0.468 & 0.136 & 0.069 & \textbf{0.061}\\
-    2WikiMQA\dag & 0.637 & 0.139 & 0.079 & \textbf{0.073}\\
-    MuSiQue\dag & 0.456 & 0.115 & \textbf{0.069} & 0.076\\
-    GovReport & 0.503 & 0.470 & 0.420 & \textbf{0.418}\\
-    QMSum\dag & 0.583 & 0.433 & \textbf{0.323} & 0.329\\
-    MultiNews & 0.461 & 0.420 & 0.396 & \textbf{0.390}\\
-    TREC & 0.536 & 0.422 & \textbf{0.175} & 0.179\\
-    TriviaQA & 0.553 & 0.195 & 0.077 & \textbf{0.063}\\
-    SAMSum & 0.536 & 0.396 & \textbf{0.282} & 0.283\\
-    PassageCount\dag & 0.848 & 0.027 & 0.011 & \textbf{0.010}\\
-    PassageRetrieval & 0.416 & 0.286 & \textbf{0.078} & 0.107\\
-    LCC & 0.394 & 0.265 & \textbf{0.183} & 0.187\\
-    RepoBench-P & 0.406 & 0.277 & \textbf{0.213} & 0.216\\
-    \textbf{Average} & 0.537 & 0.281 & \textbf{0.179} & 0.180\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Table B3b. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B3b. Llama-3.1-8B-Instruct, $b$=1024.}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr\\
-\midrule
-    NarrativeQA\dag & 0.434 & 0.201 & \textbf{0.063} & 0.069\\
-    Qasper\dag & 0.533 & 0.281 & \textbf{0.086} & 0.096\\
-    MultifieldQA & 0.423 & 0.241 & 0.081 & \textbf{0.080}\\
-    HotpotQA\dag & 0.372 & 0.111 & 0.034 & \textbf{0.033}\\
-    2WikiMQA\dag & 0.525 & 0.133 & 0.036 & \textbf{0.033}\\
-    MuSiQue\dag & 0.385 & 0.105 & \textbf{0.035} & 0.039\\
-    GovReport & 0.429 & 0.407 & 0.331 & \textbf{0.328}\\
-    QMSum\dag & 0.484 & 0.384 & \textbf{0.195} & \textbf{0.195}\\
-    MultiNews & 0.245 & 0.226 & 0.180 & \textbf{0.166}\\
-    TREC & 0.244 & 0.395 & 0.123 & \textbf{0.119}\\
-    TriviaQA & 0.366 & 0.107 & \textbf{0.023} & 0.024\\
-    SAMSum & 0.385 & 0.355 & \textbf{0.180} & 0.186\\
-    PassageCount\dag & 0.811 & 0.027 & 0.005 & \textbf{0.004}\\
-    PassageRetrieval & 0.397 & 0.275 & \textbf{0.024} & 0.027\\
-    LCC & 0.182 & 0.185 & \textbf{0.052} & 0.061\\
-    RepoBench-P & 0.281 & 0.194 & \textbf{0.086} & 0.096\\
-    \textbf{Average} & 0.406 & 0.227 & \textbf{0.096} & 0.097\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Table B4a. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B4a. Mistral-7B-Instruct-v0.3, $b$=256.}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr\\
-\midrule
-    NarrativeQA\dag & 0.668 & 0.330 & \textbf{0.204} & 0.221\\
-    Qasper\dag & 0.701 & 0.381 & \textbf{0.241} & 0.266\\
-    MultifieldQA & 0.633 & 0.371 & \textbf{0.226} & 0.229\\
-    HotpotQA\dag & 0.543 & 0.180 & 0.116 & \textbf{0.113}\\
-    2WikiMQA\dag & 0.729 & 0.190 & \textbf{0.154} & 0.159\\
-    MuSiQue\dag & 0.617 & 0.183 & \textbf{0.143} & 0.151\\
-    GovReport & 0.600 & 0.560 & \textbf{0.491} & 0.492\\
-    QMSum\dag & 0.622 & 0.491 & \textbf{0.368} & 0.380\\
-    MultiNews & 0.539 & 0.497 & \textbf{0.453} & 0.454\\
-    TREC & 0.550 & 0.501 & \textbf{0.338} & 0.342\\
-    TriviaQA & 0.571 & 0.228 & \textbf{0.115} & 0.120\\
-    SAMSum & 0.586 & 0.467 & \textbf{0.360} & 0.367\\
-    PassageCount\dag & 0.776 & 0.407 & \textbf{0.224} & 0.254\\
-    PassageRetrieval & 0.613 & 0.276 & \textbf{0.074} & 0.080\\
-    LCC & 0.422 & 0.345 & \textbf{0.230} & 0.236\\
-    RepoBench-P & 0.457 & 0.402 & \textbf{0.280} & 0.284\\
-    \textbf{Average} & 0.602 & 0.363 & \textbf{0.251} & 0.259\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Table B4b. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
-budget = 1024 tokens (lower is better). Bold = best per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table B4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr\\
-\midrule
-    NarrativeQA\dag & 0.534 & 0.276 & \textbf{0.097} & 0.111\\
-    Qasper\dag & 0.595 & 0.314 & \textbf{0.128} & 0.148\\
-    MultifieldQA & 0.459 & 0.309 & \textbf{0.124} & 0.137\\
-    HotpotQA\dag & 0.482 & 0.166 & 0.064 & \textbf{0.060}\\
-    2WikiMQA\dag & 0.616 & 0.183 & 0.085 & \textbf{0.074}\\
-    MuSiQue\dag & 0.538 & 0.158 & 0.086 & \textbf{0.084}\\
-    GovReport & 0.537 & 0.529 & \textbf{0.394} & 0.397\\
-    QMSum\dag & 0.518 & 0.450 & \textbf{0.241} & 0.250\\
-    MultiNews & 0.358 & 0.339 & 0.248 & \textbf{0.243}\\
-    TREC & 0.331 & 0.470 & \textbf{0.241} & 0.242\\
-    TriviaQA & 0.372 & 0.173 & \textbf{0.061} & 0.074\\
-    SAMSum & 0.446 & 0.431 & \textbf{0.248} & 0.261\\
-    PassageCount\dag & 0.680 & 0.338 & \textbf{0.119} & 0.132\\
-    PassageRetrieval & 0.358 & 0.192 & \textbf{0.025} & 0.028\\
-    LCC & 0.307 & 0.261 & \textbf{0.114} & 0.120\\
-    RepoBench-P & 0.347 & 0.327 & \textbf{0.171} & 0.178\\
-    \textbf{Average} & 0.467 & 0.307 & \textbf{0.153} & 0.159\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\clearpage
-\hypertarget{appendix-c-output-faithfulness-per-task-results}{%
-\section{Appendix D: Output Faithfulness --- Per-Task
-Results}\label{appendix-c-output-faithfulness-per-task-results}}
-
-\textbf{Tables C1a--C1c. \(F_{\text{out}}\) per task, Llama-3.1-8B
-(higher is better). Bold = highest value per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C1a. 65\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & \textbf{89.1} & 60.4 & 64.7 & 63.1 & 58.6\\
-    Qasper\dag & 46.6 & 57.1 & 71.9 & \textbf{72.8} & 53.9\\
-    MultifieldQA & 58.1 & 63.3 & 82.7 & \textbf{87.6} & 69.7\\
-    HotpotQA\dag & 88.2 & 73.0 & \textbf{95.5} & 92.3 & 80.7\\
-    2WikiMQA\dag & 65.5 & 78.2 & \textbf{96.6} & 96.6 & 86.8\\
-    MuSiQue\dag & \textbf{97.1} & 72.1 & 92.7 & 92.3 & 80.7\\
-    GovReport & \textbf{55.9} & 40.9 & 50.3 & 53.3 & 39.4\\
-    QMSum\dag & \textbf{54.4} & 37.1 & 41.8 & 40.5 & 38.9\\
-    MultiNews & 44.5 & 41.7 & 45.2 & \textbf{49.5} & 37.6\\
-    TREC & 75.0 & 73.7 & \textbf{82.3} & 80.9 & 79.9\\
-    TriviaQA & 71.1 & 60.3 & 92.2 & \textbf{97.0} & 63.3\\
-    SAMSum & 66.2 & 54.5 & \textbf{79.0} & 74.2 & 56.5\\
-    PassageCount\dag & 70.1 & 58.9 & 93.1 & \textbf{96.4} & 59.8\\
-    PassageRetrieval & 80.1 & 69.9 & \textbf{94.1} & 93.8 & 43.7\\
-    LCC & 66.8 & 79.2 & \textbf{95.0} & 93.7 & 79.9\\
-    RepoBench-P & 81.9 & 72.0 & \textbf{92.0} & 91.9 & 68.3\\
-    \textbf{Average} & 69.4 & 62.0 & 79.3 & \textbf{79.7} & 62.4\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C1b. 50\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 49.6 & 53.4 & \textbf{63.4} & 54.4 & 57.4\\
-    Qasper\dag & 38.3 & 46.7 & \textbf{61.4} & 52.4 & 46.2\\
-    MultifieldQA & 57.1 & 60.6 & \textbf{78.0} & 72.3 & 66.3\\
-    HotpotQA\dag & 65.2 & 68.8 & \textbf{90.4} & 78.2 & 76.4\\
-    2WikiMQA\dag & 62.9 & 74.5 & \textbf{93.2} & 85.8 & 83.8\\
-    MuSiQue\dag & 64.4 & 67.9 & \textbf{90.1} & 80.9 & 73.3\\
-    GovReport & 37.8 & 37.0 & \textbf{43.8} & 39.4 & 36.4\\
-    QMSum\dag & 38.7 & 36.0 & \textbf{39.9} & 38.1 & 38.9\\
-    MultiNews & \textbf{45.7} & 38.4 & 36.1 & 33.7 & 33.1\\
-    TREC & 71.5 & 70.8 & \textbf{76.1} & 70.1 & 74.3\\
-    TriviaQA & 45.8 & 49.0 & \textbf{91.0} & 76.0 & 54.5\\
-    SAMSum & 49.7 & 50.7 & \textbf{68.1} & 49.8 & 53.8\\
-    PassageCount\dag & 29.5 & 55.1 & \textbf{89.5} & 85.6 & 51.6\\
-    PassageRetrieval & 67.0 & 69.6 & \textbf{92.6} & 82.6 & 26.8\\
-    LCC & 62.6 & 73.7 & \textbf{87.9} & 75.0 & 73.3\\
-    RepoBench-P & 62.3 & 65.5 & \textbf{85.3} & 72.7 & 63.3\\
-    \textbf{Average} & 53.0 & 57.4 & \textbf{74.2} & 65.4 & 56.8\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C1c. 35\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 45.9 & 48.9 & \textbf{58.6} & \textbf{58.6} & 55.8\\
-    Qasper\dag & 34.5 & 40.8 & \textbf{51.8} & \textbf{51.9} & 42.6\\
-    MultifieldQA & 49.0 & 55.5 & 71.4 & \textbf{71.5} & 57.9\\
-    HotpotQA\dag & 58.9 & 67.1 & 85.4 & \textbf{85.6} & 72.5\\
-    2WikiMQA\dag & 56.9 & 70.1 & \textbf{88.7} & \textbf{88.7} & 78.1\\
-    MuSiQue\dag & 58.5 & 68.2 & 84.4 & \textbf{84.7} & 69.5\\
-    GovReport & 35.6 & 32.2 & 39.1 & \textbf{39.2} & 32.8\\
-    QMSum\dag & 37.3 & 34.1 & 36.4 & 36.4 & \textbf{37.8}\\
-    MultiNews & \textbf{37.4} & 32.9 & 32.4 & 33.2 & 30.4\\
-    TREC & 66.3 & 64.9 & 67.7 & 67.2 & \textbf{68.8}\\
-    TriviaQA & 39.0 & 39.8 & 84.2 & \textbf{84.7} & 41.7\\
-    SAMSum & 43.2 & 45.7 & \textbf{57.0} & \textbf{57.0} & 44.2\\
-    PassageCount\dag & 25.5 & 44.4 & 84.0 & \textbf{84.4} & 41.6\\
-    PassageRetrieval & 57.6 & 65.2 & \textbf{86.0} & 85.4 & 25.7\\
-    LCC & 59.8 & 69.8 & 81.8 & \textbf{81.9} & 68.1\\
-    RepoBench-P & 60.3 & 64.9 & 76.3 & \textbf{76.4} & 55.2\\
-    \textbf{Average} & 47.9 & 52.8 & 67.8 & \textbf{67.9} & 51.4\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textbf{Tables C2a--C2c. \(F_{\text{out}}\) per task, Mistral-7B-v0.3
-(higher is better). Bold = highest value per row.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C2a. 65\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 40.5 & 37.8 & \textbf{57.4} & 55.4 & 39.3\\
-    Qasper\dag & 69.0 & 69.6 & \textbf{87.1} & 86.1 & 74.1\\
-    MultifieldQA & 63.9 & 67.0 & \textbf{90.3} & 89.3 & 75.9\\
-    HotpotQA\dag & 66.9 & 63.6 & 94.7 & \textbf{94.8} & 79.2\\
-    2WikiMQA\dag & 66.8 & 76.9 & \textbf{95.2} & 94.8 & 83.0\\
-    MuSiQue\dag & 64.6 & 67.8 & \textbf{94.3} & 93.3 & 80.5\\
-    GovReport & 46.7 & 41.8 & 62.6 & \textbf{64.2} & 41.8\\
-    QMSum\dag & 48.3 & 47.1 & 72.2 & \textbf{73.8} & 57.7\\
-    MultiNews & 45.5 & 35.1 & \textbf{51.7} & 51.6 & 40.3\\
-    TREC & 85.0 & 82.1 & \textbf{94.5} & 92.6 & 88.1\\
-    TriviaQA & 57.4 & 60.1 & 91.9 & \textbf{93.8} & 61.6\\
-    SAMSum & 55.1 & 59.4 & \textbf{72.4} & 69.6 & 55.8\\
-    PassageCount\dag & 57.3 & 58.2 & 97.0 & \textbf{97.5} & 57.8\\
-    PassageRetrieval & 68.8 & 68.8 & 97.2 & \textbf{97.8} & 45.1\\
-    LCC & 62.1 & 76.0 & 88.3 & \textbf{90.8} & 74.9\\
-    RepoBench-P & 62.8 & 65.0 & \textbf{93.0} & 90.1 & 69.0\\
-    \textbf{Average} & 60.0 & 61.0 & \textbf{83.7} & 83.5 & 64.0\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C2b. 50\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 38.9 & 36.9 & \textbf{56.6} & 47.5 & 33.8\\
-    Qasper\dag & 61.4 & 63.8 & \textbf{81.1} & 71.4 & 70.4\\
-    MultifieldQA & 57.4 & 61.3 & \textbf{87.1} & 77.8 & 65.4\\
-    HotpotQA\dag & 68.1 & 62.7 & \textbf{90.9} & 83.6 & 74.5\\
-    2WikiMQA\dag & 64.2 & 71.3 & \textbf{93.7} & 77.0 & 78.1\\
-    MuSiQue\dag & 66.3 & 65.6 & \textbf{91.6} & 78.6 & 78.5\\
-    GovReport & 41.1 & 38.6 & \textbf{53.8} & 46.5 & 35.7\\
-    QMSum\dag & 45.3 & 42.3 & \textbf{65.2} & 58.5 & 56.7\\
-    MultiNews & 40.6 & 33.1 & \textbf{41.2} & 35.2 & 32.5\\
-    TREC & 82.7 & 78.4 & \textbf{91.1} & 80.8 & 85.0\\
-    TriviaQA & 53.0 & 49.3 & \textbf{86.8} & 74.1 & 54.8\\
-    SAMSum & 52.6 & 56.6 & \textbf{66.3} & 51.0 & 49.4\\
-    PassageCount\dag & 49.3 & 55.7 & \textbf{90.7} & 90.0 & 48.4\\
-    PassageRetrieval & 69.0 & 67.9 & \textbf{94.9} & 83.4 & 26.8\\
-    LCC & 57.0 & 74.9 & \textbf{85.6} & 74.2 & 69.1\\
-    RepoBench-P & 62.9 & 59.2 & \textbf{88.0} & 70.6 & 55.3\\
-    \textbf{Average} & 56.9 & 57.4 & \textbf{79.0} & 68.8 & 57.1\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table*}[!tp]
-\centering
-\small
-\caption*{Table C2c. 35\% retention.}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 39.2 & 34.8 & \textbf{54.4} & \textbf{54.4} & 32.0\\
-    Qasper\dag & 60.9 & 60.3 & \textbf{77.1} & 77.0 & 64.9\\
-    MultifieldQA & 56.0 & 53.1 & \textbf{81.8} & \textbf{81.8} & 62.8\\
-    HotpotQA\dag & 64.1 & 63.0 & \textbf{88.0} & \textbf{88.0} & 70.1\\
-    2WikiMQA\dag & 65.6 & 68.3 & \textbf{88.5} & 88.3 & 76.4\\
-    MuSiQue\dag & 58.8 & 63.6 & \textbf{87.9} & \textbf{87.9} & 70.8\\
-    GovReport & 36.7 & 33.4 & \textbf{45.5} & \textbf{45.5} & 35.7\\
-    QMSum\dag & 40.1 & 41.1 & \textbf{61.6} & \textbf{61.6} & 48.9\\
-    MultiNews & 35.5 & 28.0 & 35.1 & \textbf{35.6} & 29.4\\
-    TREC & 79.4 & 72.4 & 86.8 & \textbf{87.0} & 82.4\\
-    TriviaQA & 42.8 & 42.4 & 79.8 & \textbf{80.4} & 47.5\\
-    SAMSum & 50.9 & 53.3 & 62.8 & \textbf{62.9} & 46.5\\
-    PassageCount\dag & 41.3 & 54.6 & \textbf{87.3} & 87.0 & 35.5\\
-    PassageRetrieval & 61.9 & 66.1 & \textbf{88.4} & \textbf{88.4} & 21.2\\
-    LCC & 53.6 & 69.2 & \textbf{77.8} & \textbf{77.8} & 61.8\\
-    RepoBench-P & 54.6 & 57.7 & \textbf{82.0} & 81.9 & 45.6\\
-    \textbf{Average} & 52.6 & 53.8 & 74.0 & \textbf{74.1} & 52.0\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection*{Instruction-tuned models (budgets 256 and 1024 tokens)}
-
-
-\textbf{Table C3a. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
-budget = 256 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output, not ground-truth answers. Bold = best per row.
-$n = 100$ per task.}
-
-\nopagebreak
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 22.3 & 57.5 & \textbf{79.6} & 78.1 & 59.3\\
-    Qasper\dag & 12.8 & 43.9 & 67.8 & \textbf{71.5} & 44.5\\
-    MultifieldQA & 20.1 & 54.3 & \textbf{82.1} & 79.9 & 57.8\\
-    HotpotQA\dag & 24.9 & 79.4 & \textbf{93.8} & 93.1 & 82.5\\
-    2WikiMQA\dag & 12.2 & 71.6 & \textbf{90.9} & 90.7 & 73.2\\
-    MuSiQue\dag & 19.9 & 66.6 & \textbf{84.1} & 83.7 & 67.2\\
-    GovReport & 32.7 & 37.4 & 45.1 & \textbf{45.5} & 37.7\\
-    QMSum\dag & 26.2 & 41.5 & \textbf{51.8} & 51.3 & 44.0\\
-    MultiNews & 40.4 & 44.8 & \textbf{48.3} & 46.4 & 47.9\\
-    TREC & 14.5 & 20.8 & \textbf{65.0} & 64.0 & 23.7\\
-    TriviaQA & 39.7 & 81.9 & 91.6 & \textbf{92.4} & 79.2\\
-    SAMSum & 22.2 & 42.0 & \textbf{59.2} & 58.5 & 41.8\\
-    PassageCount\dag & 26.4 & 84.9 & \textbf{88.6} & 87.2 & 84.9\\
-    PassageRetrieval & 45.7 & 89.4 & \textbf{97.6} & 96.2 & 87.7\\
-    LCC & 24.0 & 39.5 & \textbf{54.9} & 50.8 & 38.8\\
-    RepoBench-P & 14.0 & 40.5 & \textbf{51.3} & 48.5 & 39.0\\
-    \textbf{Average} & 24.9 & 56.0 & \textbf{72.0} & 71.1 & 56.8\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\textbf{Table C3b. Output Faithfulness (F\textsubscript{out}, \%) per task, Llama-3.1-8B-Instruct,
-budget = 1024 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output. Bold = best per row. $n = 100$ per task.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 27.1 & 62.9 & 87.1 & \textbf{89.5} & 68.8\\
-    Qasper\dag & 27.8 & 54.7 & \textbf{85.4} & 84.8 & 64.4\\
-    MultifieldQA & 39.9 & 63.6 & \textbf{89.8} & 89.6 & 70.2\\
-    HotpotQA\dag & 37.3 & 84.3 & 96.6 & \textbf{97.1} & 86.1\\
-    2WikiMQA\dag & 31.0 & 75.4 & 95.1 & \textbf{96.1} & 80.2\\
-    MuSiQue\dag & 29.6 & 66.0 & \textbf{91.1} & 88.4 & 73.5\\
-    GovReport & 44.5 & 46.7 & \textbf{52.9} & 51.5 & 47.6\\
-    QMSum\dag & 33.0 & 45.1 & 62.9 & \textbf{64.7} & 51.2\\
-    MultiNews & 63.0 & 63.2 & \textbf{67.1} & 66.6 & 65.1\\
-    TREC & 41.8 & 23.0 & 72.0 & \textbf{72.6} & 43.6\\
-    TriviaQA & 60.6 & 91.1 & 96.4 & \textbf{96.4} & 85.3\\
-    SAMSum & 24.6 & 51.0 & 72.0 & \textbf{73.4} & 52.2\\
-    PassageCount\dag & 1.8 & 85.6 & \textbf{94.7} & 93.8 & 85.0\\
-    PassageRetrieval & 48.5 & 88.5 & \textbf{98.9} & 98.4 & 88.6\\
-    LCC & 52.9 & 45.9 & \textbf{80.8} & 80.0 & 58.6\\
-    RepoBench-P & 28.7 & 48.2 & \textbf{67.4} & 65.8 & 45.4\\
-    \textbf{Average} & 37.0 & 62.2 & \textbf{81.9} & 81.8 & 66.6\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\textbf{Table C4a. Output Faithfulness (F\textsubscript{out}, \%) per task, Mistral-7B-Instruct-v0.3,
-budget = 256 tokens (higher is better). Scores measure agreement with the full-context
-instruct model output, not ground-truth answers. Bold = best per row.
-$n = 100$ per task.}
-
-\nopagebreak
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 13.5 & 49.3 & \textbf{68.5} & 63.4 & 48.0\\
-    Qasper\dag & 16.3 & 43.6 & \textbf{65.1} & 62.0 & 42.9\\
-    MultifieldQA & 23.5 & 40.2 & \textbf{69.2} & 67.8 & 41.6\\
-    HotpotQA\dag & 30.1 & 61.4 & 83.4 & \textbf{83.4} & 63.3\\
-    2WikiMQA\dag & 13.1 & 66.4 & 78.7 & \textbf{80.8} & 65.2\\
-    MuSiQue\dag & 18.0 & 54.7 & \textbf{75.9} & 74.8 & 55.3\\
-    GovReport & 30.0 & 28.5 & \textbf{42.5} & 40.9 & 30.4\\
-    QMSum\dag & 23.9 & 37.7 & \textbf{51.1} & 49.2 & 39.9\\
-    MultiNews & 37.6 & 38.4 & \textbf{44.8} & 44.2 & 42.8\\
-    TREC & 14.2 & 32.4 & 49.2 & \textbf{52.6} & 33.8\\
-    TriviaQA & 39.9 & 85.2 & 92.6 & \textbf{93.4} & 80.7\\
-    SAMSum & 47.2 & 57.6 & 69.5 & \textbf{70.8} & 57.4\\
-    PassageCount\dag & 4.6 & 22.4 & \textbf{44.1} & 41.3 & 20.7\\
-    PassageRetrieval & 49.1 & 62.0 & \textbf{92.5} & 92.0 & 61.0\\
-    LCC & 29.6 & 40.3 & \textbf{52.4} & 51.4 & 41.0\\
-    RepoBench-P & 20.2 & 33.5 & \textbf{42.4} & 39.2 & 30.9\\
-    \textbf{Average} & 25.7 & 47.1 & \textbf{63.9} & 63.0 & 47.2\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-
-\textbf{Table C4b. Output Faithfulness (\%) per task, Mistral-7B-Instruct-v0.3,
-budget = 1024 tokens (higher is better). Bold = best per row.
-$n = 100$ per task.}
-
-\begin{table*}[!tp]
-\centering
-\small
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr & Random\\
-\midrule
-    NarrativeQA\dag & 20.3 & 60.0 & \textbf{84.8} & 81.6 & 65.4\\
-    Qasper\dag & 25.0 & 54.4 & \textbf{81.2} & 77.3 & 59.4\\
-    MultifieldQA & 39.5 & 52.4 & 76.4 & \textbf{76.8} & 56.3\\
-    HotpotQA\dag & 37.5 & 69.5 & \textbf{93.9} & 91.8 & 73.7\\
-    2WikiMQA\dag & 29.1 & 67.4 & 85.2 & \textbf{88.5} & 72.1\\
-    MuSiQue\dag & 20.6 & 61.0 & \textbf{85.0} & 83.4 & 65.1\\
-    GovReport & 39.5 & 37.0 & \textbf{46.7} & 46.2 & 40.3\\
-    QMSum\dag & 32.5 & 42.0 & \textbf{63.2} & 60.9 & 47.2\\
-    MultiNews & 57.3 & 56.5 & \textbf{62.6} & 62.2 & 59.5\\
-    TREC & 15.0 & 35.1 & \textbf{64.6} & 63.8 & 44.9\\
-    TriviaQA & 60.9 & 89.1 & \textbf{96.2} & 94.7 & 84.6\\
-    SAMSum & 56.3 & 70.3 & \textbf{82.1} & 78.8 & 64.4\\
-    PassageCount\dag & 4.9 & 21.1 & 68.7 & \textbf{71.9} & 23.3\\
-    PassageRetrieval & 47.0 & 62.5 & \textbf{97.0} & 95.5 & 67.0\\
-    LCC & 35.0 & 47.1 & \textbf{68.7} & 68.1 & 49.8\\
-    RepoBench-P & 22.0 & 43.1 & \textbf{61.5} & 56.8 & 35.9\\
-    \textbf{Average} & 33.9 & 54.3 & \textbf{76.1} & 74.9 & 56.8\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\end{document}
