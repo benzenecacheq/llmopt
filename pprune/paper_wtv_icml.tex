@@ -601,26 +601,28 @@ $0\ldots M-1$: because RoPE is applied before the attention mask
 filters to the selected set, the keys carry their original scattered
 positions. Recompute-over-gaps therefore isolates the effect of
 positional scatter without enrichment.
-\begin{table*}[!tp]
+\begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{WTV}}\) (diagnostic) for four method configurations.}
+\caption{Mean \(F_{\text{WTV}}\) for four method configurations (Llama, 65\%, 6 tasks)}
 \label{tab:t1}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}rrrrrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Method & 2WikiMQA & MultifieldQA & Qasper & QMSum & RepoBench-P & TriviaQA & Mean\\
+Task & Naive & ROG & SnapKV & Sel\\
 \midrule
-Naive --- prompt construction & 0.172 & 0.131 & 0.161 & 0.123 & 0.105 & 0.138 & 0.138\\
-SnapKV --- KV pruning (recompute-over-gaps) & 0.220 & 0.159 & 0.191 & 0.187 & 0.187 & 0.176 & 0.187\\
-SnapKV --- KV pruning (post-prefill eviction) & \textbf{0.009} & \textbf{0.025} & \textbf{0.054} & \textbf{0.068} & \textbf{0.011} & \textbf{0.001} & \textbf{0.028}\\
-SnapKV-Select --- prompt construction & 0.124 & 0.123 & 0.140 & 0.101 & 0.140 & 0.095 & 0.120\\
+2WikiMQA    & 0.172 & 0.220 & \textbf{0.009} & 0.124\\
+MultifieldQA & 0.131 & 0.159 & \textbf{0.025} & 0.123\\
+Qasper      & 0.161 & 0.191 & \textbf{0.054} & 0.140\\
+QMSum       & 0.123 & 0.187 & \textbf{0.068} & 0.101\\
+RepoBench-P & 0.105 & 0.187 & \textbf{0.011} & 0.140\\
+TriviaQA    & 0.138 & 0.176 & \textbf{0.001} & 0.095\\
+\midrule
+Mean        & 0.138 & 0.187 & \textbf{0.028} & 0.120\\
 \bottomrule
-\\
 \end{tabular}
-Llama-3.1-8B, 65\% retention, 6 tasks, n = 100 per task.\\All three
-SnapKV rows use identical attention-score-based token selection; only
-the mechanism varies.
-\end{table*}
+\\[2pt]
+\footnotesize ROG = recompute-over-gaps; Sel = SnapKV-Select. All three SnapKV variants use identical token selection; only the mechanism varies.
+\end{table}
 
 Post-prefill eviction (mean 0.028) is substantially more faithful than all
 other configurations. Enrichment from the full prefill is beneficial, and
