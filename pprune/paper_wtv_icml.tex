@@ -920,6 +920,63 @@ methods on an identical response, so the near-identical WTV at ${\approx}500$ wo
 randomness.
 
 
+\hypertarget{selection-blind-spot}{%
+\subsection{7.3 The Selection Blind Spot}\label{selection-blind-spot}}
+
+Attention-based scoring selects the tokens the model attends to most during
+prefill, yet the resulting distribution is far from uniform.
+Figure~\ref{fig:position-hist} shows retained-token positions as a fraction of
+sequence length, averaged over all layers and heads
+(5 LongBench tasks, $n=20$, Llama and Mistral at 65\% retention).
+The distribution forms a bell curve peaking at 45--65\% of
+the sequence, with near-zero selection in the first 30\% and a narrow recency
+spike from the fixed window. The first quarter of every context---background,
+definitions, framing---is almost entirely discarded by both models.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.93\columnwidth, height=2.5cm,
+  ybar, bar width=5pt,
+  xlabel={Relative position}, ylabel={Retained (\%)},
+  ymin=0, ymax=32,
+  xtick={0.05,0.25,0.45,0.65,0.85},
+  xticklabels={0,0.25,0.45,0.65,0.85},
+  xticklabel style={font=\footnotesize},
+  yticklabel style={font=\footnotesize},
+  xlabel style={font=\footnotesize},
+  ylabel style={font=\footnotesize,yshift=-4pt},
+  tick align=outside, enlarge x limits=0.08,
+  legend style={font=\footnotesize,at={(0.02,0.98)},anchor=north west},
+  legend cell align=left,
+]
+\addplot[fill=blue!40,draw=blue!60] coordinates {
+  (0.05,0.0)(0.15,0.2)(0.25,1.8)(0.35,10.5)(0.45,23.8)(0.55,26.8)(0.65,18.3)(0.75,9.4)(0.85,4.8)(0.95,4.5)
+};
+\addlegendentry{Llama}
+\addplot[fill=orange!50,draw=orange!80] coordinates {
+  (0.05,0.2)(0.15,0.2)(0.25,2.2)(0.35,11.7)(0.45,24.4)(0.55,25.7)(0.65,17.0)(0.75,9.0)(0.85,4.8)(0.95,4.8)
+};
+\addlegendentry{Mistral}
+\end{axis}
+\end{tikzpicture}
+\caption{SnapKV retained-token positions (fraction of sequence, 65\% retention,
+  5 tasks, $n=20$). Bell curve peaks at 45--65\%; first quarter nearly absent on both models.}
+\label{fig:position-hist}
+\end{figure}
+
+This positional bias has a practical consequence. Retrieval and classification
+tasks have localized answers---attention naturally concentrates near the relevant
+passage, so the bell shape happens to cover it.
+Summarization tasks have no such target: attention scores do not
+preferentially identify any region, so the positional bias systematically
+evicts the document's opening section. At 65\% retention, SnapKV's WTV on
+GovReport is 0.078---only $1.5\times$ better than Naive (0.115)---versus
+$100\times$ better on retrieval tasks such as TriviaQA (0.001 vs.\ 0.138).
+The 16-task macro WTV ranking should not be expected to hold for
+summarization-heavy workloads.
+
 \hypertarget{inference-performance}{%
 \section{8. Inference Performance}\label{inference-performance}}
 
@@ -1010,14 +1067,11 @@ gains, explaining why it leads Naive --- and selection quality: attention-score
 selection covers relevant content throughout the document, while Streaming's recency
 window does not. The same pattern holds at instruct budgets.
 
-The mechanism analysis reveals that this near-perfect faithfulness (WTV 0.028) does not
-arise from token selection alone: the same tokens without a full prefill (SnapKV-Select,
-0.120) or with enrichment blocked during prefill (recompute-over-gaps, 0.187) perform far
-worse. Scattered retention after full prefill allows each KV pair to carry a
-representation that attended over the entire original sequence, including tokens evicted
-afterward. Block eviction cannot replicate this: selection by position rather than content
-relevance means a fixed window misses relevant content distributed throughout the prompt,
-regardless of boundary placement.
+The mechanism analysis reveals that near-perfect WTV (0.028) does not arise from
+token selection alone: the same tokens without a full prefill (SnapKV-Select, 0.120) or
+with enrichment blocked (recompute-over-gaps, 0.187) perform far worse.
+Scattered retention after full prefill lets each KV pair carry a representation that
+attended over the entire original sequence; block eviction by position cannot replicate this.
 
 Both metrics are needed to see through the enrichment effect.
 Post-prefill enrichment inflates short-answer \(F_{\text{out}}\) for selection
