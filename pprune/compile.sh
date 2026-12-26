@@ -8,6 +8,34 @@ echo "====== Compiling: paper_wtv.pdf ====== "
 echo rm -f paper_wtv.pdf
 rm -f paper_wtv.pdf
 mkdir -p save
+# mv paper_wtv_icml.aux paper_wtv_icml.log paper_wtv_icml.out save
+
+echo pdflatex -interaction=nonstopmode paper_wtv_icml.tex
+pdflatex -interaction=nonstopmode paper_wtv_icml.tex
+
+echo pdflatex -interaction=nonstopmode paper_wtv_icml.tex
+pdflatex -interaction=nonstopmode paper_wtv_icml.tex
+
+echo "====== Done: paper_wtv_icml.pdf ====== "
+
+############ quant paper
+echo "====== Compiling: paper_quant.pdf ====== "
+echo rm -f paper_quant.pdf
+rm -f paper_quant.pdf
+
+echo xelatex -interaction=nonstopmode paper_quant.tex
+xelatex -interaction=nonstopmode paper_quant.tex
+
+echo xelatex -interaction=nonstopmode paper_quant.tex
+xelatex -interaction=nonstopmode paper_quant.tex
+
+echo "====== Done: paper_quant.pdf ====== "
+
+############ wtv paper
+echo "====== Compiling: paper_wtv.pdf ====== "
+echo rm -f paper_wtv.pdf
+rm -f paper_wtv.pdf
+mkdir -p save
 # mv paper_wtv.aux paper_wtv.log paper_wtv.out save
 
 echo xelatex -interaction=nonstopmode paper_wtv.tex
@@ -17,6 +45,8 @@ echo xelatex -interaction=nonstopmode paper_wtv.tex
 xelatex -interaction=nonstopmode paper_wtv.tex
 
 echo "====== Done: paper_wtv.pdf ====== "
+
+exit 0
 
 ############ revised paper
 echo "====== Compiling: paper_kv_revised.pdf ====== "

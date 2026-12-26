@@ -19,7 +19,7 @@
 \usepackage{float}
 \usepackage{placeins}
 \usepackage{caption}
-\captionsetup{font=small}
+\captionsetup{font=small,skip=4pt}
 \usepackage{makecell}
 
 % -- figures -------------------------------------------------------------------
@@ -35,6 +35,7 @@
 \definecolor{wpr@c}{RGB}{50,88,150}
 \tikzset{wbox/.style={rounded corners=2pt,inner xsep=5pt,inner ysep=2pt,
                       font=\footnotesize\ttfamily}}
+\newcommand{\pct}[1]{\,{\footnotesize\textcolor{black!50}{(#1)}}}
 \newcommand{\wov}[1]{\tikz[baseline=(n.base)]%
   \node[wbox,draw=wov@c,fill=wov@c!12,text=wov@c](n){\strut #1};}
 \newcommand{\wrf}[1]{\tikz[baseline=(n.base)]%
@@ -55,6 +56,13 @@
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \setcounter{secnumdepth}{-\maxdimen}
+
+% -- float spacing -------------------------------------------------------------
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
 
 \icmltitlerunning{Faithfulness over Accuracy: Rethinking KV Cache Compression}
 
@@ -119,18 +127,6 @@ batch size. The attention calculation itself, which uses the cache,
 consumes the lion's share of the token generation time. KV cache
 compression reduces these costs by retaining only a subset of the cache
 entries.
-
-Existing methods differ primarily in how they choose which tokens to evict. 
-H2O {[}Zhang
-et al., 2023{]} accumulates attention scores during prefill to identify
-``heavy hitter'' tokens. SnapKV {[}Li et al., 2024{]} pools attention
-weights from the last observation window of queries over all key
-positions. StreamingLLM {[}Xiao et al., 2023{]} retains a fixed set of
-attention sink tokens plus a recency window, with no importance scoring.
-H2O and SnapKV share the same broad mechanism: they process the full
-prompt, compute importance scores, then evict a subset of the tokens
-from the KV cache, attending only to the retained subset during
-generation.
 
 We make the following contributions:
 
@@ -204,8 +200,9 @@ not evaluated here.
 \textbf{Evaluation critique.} Chen et al.~{[}2025{]} (``Pitfalls of KV
 Cache Compression'') provide empirical evidence that standard benchmarks
 are insufficient for evaluating compression quality and that methods
-perform significantly worse under stricter evaluation conditions. To our
-knowledge, no prior work has systematically evaluated faithfulness to
+perform significantly worse under stricter evaluation conditions.
+
+To our knowledge, no prior work has systematically evaluated faithfulness to
 full-context outputs as a primary metric {[}cf.~Papineni et al., 2002;
 Zhang et al., 2020{]}.
 
@@ -215,6 +212,9 @@ Zhang et al., 2020{]}.
 
 Ground-truth (GT) accuracy measures whether a compressed model produces outputs
 that match human-written reference answers. 
+We present ground-truth results here so readers see directly what the
+standard benchmark measures before \S{}4 explains why that measurement is
+the wrong criterion for evaluating compression.
 
 \hypertarget{setup-1}{%
 \subsection{3.1 Setup}\label{setup-1}}
@@ -232,12 +232,14 @@ All KV-cache eviction methods use \texttt{kvpress} v0.5.4 and perform a full pre
 \textbf{PyramidKV} {[}Cai et al., 2024{]} adds a layer-adaptive budget ($\beta$=20) to SnapKV-style scoring; no position adjustment.
 \textbf{Random} evicts tokens uniformly at random after full prefill, isolating the value of attention-score selection.
 
-We omit \texttt{KeyRerotationPress} for SnapKV and PyramidKV as re-rotation reduces \(F_{\text{out}}\) by 5--8 points on both models at every retention rate, consistent with compact re-indexing discarding the positional alignment that enriched scattered keys depend on.
+We omit \texttt{KeyRerotationPress} for SnapKV and PyramidKV as re-rotation 
+reduces \(F_{\text{out}}\) by 5--8 points on both models at every retention rate,
+consistent with compact re-indexing discarding the positional alignment that enriched scattered keys depend on.
 
 \hypertarget{gt-evaluation}{%
 \subsection{3.2 Ground-Truth Results}\label{gt-evaluation}}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \captionsetup{justification=centering}
@@ -282,13 +284,10 @@ Full       & 23.6 & 23.6 & 23.6 & 32.8 & 32.8\\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\par\smallskip
+\smallskip
 \textbf{Bold} = best compressed method per column. Full context is the reference (rate-independent).
 \end{table*}
 
-We present ground-truth results here so readers see directly what the
-standard benchmark measures before \S{}4 explains why that measurement is
-the wrong criterion for evaluating compression.
 Table~\ref{tab:gt-allrates} shows macro-averaged scores
 across all rates on both models; for the base model columns show the fraction of the KV cache
 retained (35\%, 50\%, 65\%), while for the instruct variants columns show absolute token 
@@ -297,14 +296,15 @@ budgets ($b$=256 and $b$=1024). Per-task breakdowns for all rates appear in Appe
 These are the numbers that support the claim that compression is nearly free.
 On Llama, SnapKV and PyramidKV at 65\% retention score 25.0 and 25.1 --- matching
 or exceeding the full-model baseline of 25.0. At 35\% retention they score 24.8,
-within one percentage point. On Mistral the picture is identical: SnapKV and Pyr
-match Full (23.6) at 65\%, and drop by at most 0.6 points at 35\%. A reader of the
-papers introducing these methods would conclude from these numbers that aggressive
-compression is essentially lossless.
+within one percentage point. On Mistral the picture is identical: SnapKV and PyramidKV
+match Full (23.6) at 65\%, and drop by at most 0.6 points at 35\%. 
 
 On both models, SnapKV and PyramidKV cluster within one point of full-context
 performance across all retention rates; Naive separates from the rest only at extreme
-instruct budgets. \S{}4 examines why these numbers can appear near-lossless even when
+instruct budgets. 
+These results support the mistaken impression that even aggressive
+compression is essentially lossless.
+\S{}4 examines why these numbers can appear near-lossless even when
 compression substantially changes what the model produces.
 
 \hypertarget{faithfulness-metrics}{%
@@ -352,14 +352,8 @@ Four distinct failure modes follow {[}see also Ai et al., 2026{]}.
 
 \item
   \textbf{Low full-model accuracy amplifies these problems.}
-  Base models score roughly 25\% on LongBench; instruction-tuned variants
-  reach 33\% (Appendix~B). On the remaining 67--75\% of outputs the metric
-  is entirely blind to whether compression changed the model's behavior:
-  identical or completely different text would score the same.
-  Higher baselines in the original SnapKV and PyramidKV papers
-  {[}Cai et al., 2024; Li et al., 2024{]} do not change this logic ---
-  any majority-failure regime leaves GT unable to detect compression effects
-  for that majority.
+  Base models score roughly 25\% on LongBench; instruction-tuned variants reach 33\%.
+  On the remaining 67--75\% of outputs, GT is blind to whether compression changed behavior at all.
 
 \end{itemize}
 
@@ -390,14 +384,13 @@ level; \S{}4.3 introduces one.
 \subsection{4.3 WTV Faithfulness}\label{wtv-faithfulness}}
 
 \(F_{\text{out}}\) measures surface overlap but cannot detect distributional
-divergence --- two models can agree on an output token while differing sharply
-in how certain they were. \textbf{WTV Faithfulness} (\(F_{\text{WTV}}\))
-compares next-token distributions directly on a shared sequence: the full
-model generates \(y^* = (y^*_1,\ldots,y^*_L)\), then both it and each
-compressed model are teacher-forced on \(y^*\), yielding per-step
-distributions \(P_{\text{full},t}\) and \(P_{\text{comp},t}\).
-The metric is entropy-weighted total
-variation:
+divergence. \textbf{WTV Faithfulness} (\(F_{\text{WTV}}\)) compares next-token
+distributions directly on a shared sequence: the full model generates
+\(y^* = (y^*_1,\ldots,y^*_L)\), then both it and each compressed model are
+teacher-forced on \(y^*\), yielding per-step distributions \(P_{\text{full},t}\)
+and \(P_{\text{comp},t}\). Unlike greedy accuracy measures, it registers
+probability mass shifted to semantically similar alternatives as a faithfulness cost.
+The metric is entropy-weighted total variation:
 
 \[
 F_{\text{WTV}} =
@@ -407,58 +400,32 @@ F_{\text{WTV}} =
   {\displaystyle\sum_{t=1}^{L}
     H\!\left(P_{\text{full},t}\right)}
 \]
-where \(\mathrm{TV}(P,Q)=\tfrac{1}{2}\sum_x|P(x)-Q(x)|\) is total variation distance
-and \(H(P)=-\sum_x P(x)\log P(x)\) is entropy of the full model's distribution.
+where \(\mathrm{TV}(P,Q)=\tfrac{1}{2}\sum_x|P(x)-Q(x)|\) and
+\(H(P)=-\sum_x P(x)\log P(x)\) is entropy of the full model's distribution.
 
+\(F_{\text{WTV}}\) ranges from 0 (identical distributions) to 1 (maximally
+divergent). The entropy weight focuses the metric on steps where the full model
+is genuinely uncertain; near-deterministic steps contribute little regardless of
+compression behavior. The \([0,1]\) bound makes values interpretable across
+methods and budgets.
 
-\(F_{\text{WTV}}\) ranges from 0 (identical distributions at every step) to 1
-(maximally divergent at every high-entropy step). The entropy weight
-\(H(P_{\text{full},t})\) in the numerator focuses the metric on steps where
-distributional agreement actually matters. When the full model assigns near-certain
-probability to a single token, that step contributes little to the metric regardless
-of what the compressed model does --- and compressed models are unlikely to diverge
-there anyway, since the dominant token is nearly forced. Steps where the full model is
-genuinely uncertain --- where shifts in probability mass across the vocabulary carry
-real information cost, and where compression-induced context differences are most
-likely to matter --- are weighted in proportion to that uncertainty. The \([0,1]\) bound makes
-absolute values interpretable across methods and budgets.
-
-Conditioning all methods on the same shared token sequence \(y^*\) eliminates
-path-dependence: a method whose compressed context causes early divergence would
-otherwise be evaluated on a different downstream sequence than a more faithful
-method, making scores incomparable across methods.
-
-This metric captures distributional agreement at the token probability level, not
-just which token is selected by greedy decoding: a method that shifts probability
-mass from the correct token to semantically similar alternatives --- invisible to
-both greedy accuracy measures and ground-truth benchmarks --- registers as a
-faithfulness cost in \(F_{\text{WTV}}\).
+Conditioning all methods on the same \(y^*\) eliminates path-dependence: without
+it, early divergence would put methods on different downstream sequences, making
+scores incomparable.
 
 \hypertarget{why-these-two-metrics}{%
 \subsection{4.4 Why These Two Metrics?}\label{why-these-two-metrics}}
 
-\(F_{\text{WTV}}\) is preferred over alternatives such as Jensen-Shannon
-divergence (symmetric but no entropy weighting) or KL divergence because
-its \([0,1]\) bound makes values interpretable across methods and budgets,
-and the entropy weighting concentrates the metric on the high-uncertainty
-steps where compression-induced distributional shifts have real consequences.
-KL is also poorly calibrated for this task: at near-deterministic steps the
-dominant token's \(P(x)\log(P(x)/Q(x))\) contribution is amplified by its
-high probability, inflating KL even when the choice is nearly forced; at
-genuinely uncertain steps probability mass is spread across many tokens,
-producing lower KL. KL therefore underweights exactly the steps where
-faithfulness matters most. Its unboundedness compounds this: a single spike
-from positional displacement can dominate the per-example mean, whereas TV is
-bounded in \([0,1]\) at every step.
-
-We use word-level F1 for \(F_{\text{out}}\) because it requires no external
-reference, reuses LongBench's existing scoring function, and provides a
-human-readable scale. F1 inherits the order-blindness and paraphrase
-insensitivity noted in \S{}4.1; BERTScore would handle paraphrase better but
-requires a separate model and calibration overhead that F1 avoids. Together,
-\(F_{\text{WTV}}\) measures distributional faithfulness at every generation
-step while \(F_{\text{out}}\) provides a human-interpretable behavioral
-reference point.
+\(F_{\text{WTV}}\) is preferred over KL divergence or Jensen-Shannon divergence because its
+\([0,1]\) bound makes values interpretable across methods and budgets, and the entropy
+weighting focuses the metric on high-uncertainty steps. KL is poorly calibrated here:
+at near-deterministic steps the dominant token inflates KL even when the choice is nearly
+forced; its unboundedness means a single spike from positional displacement can dominate the
+per-example mean. TV's \([0,1]\) bound prevents this.
+We use word-level F1 for \(F_{\text{out}}\) because it requires no external reference,
+reuses LongBench's scoring function, and is human-readable.
+Together, \(F_{\text{WTV}}\) measures distributional faithfulness at every step while
+\(F_{\text{out}}\) provides a behavioral reference point.
 
 \hypertarget{faithfulness-results}{%
 \section{5. Faithfulness Results}\label{faithfulness-results}}
@@ -467,8 +434,7 @@ reference point.
 \subsection{5.1 Output Faithfulness
 Results}\label{output-faithfulness-results}}
 
-
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \captionsetup{justification=centering}
@@ -509,11 +475,11 @@ Random     & 52.0 & 57.1 & 64.0 & 48.2 & 57.9\\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\par\smallskip
+\smallskip
 Higher is better. \textbf{Bold} = best per column. Base = retention rate; Instruct = absolute token budget.
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \captionsetup{justification=centering}
@@ -555,14 +521,21 @@ Random     & 0.156 & 0.120 & 0.088 & 0.354 & 0.265\\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\par\smallskip
+\smallskip
 Lower is better. \textbf{Bold} = best value per column.
 Base = retention rate; Instruct = absolute token budget.
 \end{table*}
 
 
 Table~\ref{tab:t4} shows the output faithfulness results and
-here we get a clearer picture of the true cost of compression.
+here we get a clearer picture of the true cost of compression.  
+At 35\% retention on Llama --- the setting where GT showed essentially no degradation ---
+even the best selection methods (SnapKV 66.8\%, PyramidKV 66.9\%) diverge from the full
+model on a third of output words. At 50\% the gap is 27 points (SnapKV 73.2\%); at
+65\%, 21 points (SnapKV 78.5\%). The compression cost GT evaluation was hiding is
+between 20 and 33 percentage points. On Mistral the pattern is similar: a 26-point gap
+at 35\% (SnapKV 74.0\%), narrowing to 16 points at 65\% (SnapKV 83.7\%).
+
 The instruct model at budget~=~256 scores look better at first glance (SnapKV: Llama
 72\%, Mistral 64\%), but these numbers are substantially inflated because instruct
 model responses are much shorter on average, so the compressed model nearly always
@@ -587,9 +560,13 @@ At instruct budgets, SnapKV continues to lead; Streaming
 narrows substantially relative to Naive as budget tightens, suggesting
 block eviction degrades more gracefully than truncation at extreme
 compression.
+The per-task breakdown (Appendix~B) reveals that the WTV advantage of selection methods
+narrows to 1.5--2.5$\times$ on summarization tasks, where attention scoring has no
+retrieval target and selection reverts to a positional prior that systematically
+discards the first third of the context; on retrieval and classification tasks
+the advantage exceeds 100$\times$.
 
 
-\FloatBarrier
 \hypertarget{eviction-geometry-and-faithfulness}{%
 \section{6. Eviction Geometry and Faithfulness}\label{eviction-geometry-and-faithfulness}}
 
@@ -638,7 +615,7 @@ $0\ldots M-1$: because RoPE is applied before the attention mask
 filters to the selected set, the keys carry their original scattered
 positions. Recompute-over-gaps therefore isolates the effect of
 positional scatter without enrichment.
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption{Mean \(F_{\text{WTV}}\) (diagnostic) for four method configurations.}
@@ -672,49 +649,18 @@ different, non-overlapping token set.
 \subsection{6.3 Synthetic Gap-Structure
 Analysis}\label{synthetic-gap-structure-analysis}}
 
-To isolate positional displacement from enrichment effects without
-contamination from token selection, we evaluate five pure position
-geometries generated purely as a function of sequence length and
-retention fraction (r = 0.65), with no query, no content, and no
-model-based selection (Figure~\ref{fig:gap-geometries}). At a typical
-context length of \textasciitilde4000 tokens, the geometries are:
-
-\begin{itemize}
-\tightlist
-\item
-  \textbf{block\_end} --- one contiguous retained block at the tail (1
-  causal gap, immediately before it)
-\item
-  \textbf{streaming\_approx} --- 4 sink tokens at the sequence head
-  plus a contiguous tail block (1 gap in the early-middle); approximates
-  StreamingLLMPress
-\item
-  \textbf{block\_mid} --- one contiguous retained block, centered (2
-  gaps, before and after)
-\item
-  \textbf{clustered4} --- four evenly-spaced contiguous blocks
-  (\textasciitilde5 gaps)
-\item
-  \textbf{scattered} --- evenly-spaced single-token positions
-  (\textasciitilde1400 gaps --- the maximally scattered case)
-\end{itemize}
-
-
-Each geometry evaluates the same retained position set under two
-presentations:
-
-\begin{itemize}
-\tightlist
-\item
-  \textbf{Gapless}: positions gathered into a new, shorter, contiguous
-  prompt --- compact RoPE positions, no enrichment from evicted context,
-  no KV patching.
-\item
-  \textbf{Evicted}: full prefill over the complete prompt (enabling
-  full-context enrichment), then post-prefill eviction; retained keys
-  remain at their original RoPE positions. This is the mechanism used by
-  SnapKV.
-\end{itemize}
+To isolate positional displacement from enrichment without contamination from token
+selection, we evaluate five pure position geometries at $r{=}0.65$, with no content or
+model-based selection (Figure~\ref{fig:gap-geometries}):
+\textbf{block\_end} (tail block, 1 prefix gap),
+\textbf{streaming\_approx} (4 sink tokens + tail block, 1 middle gap),
+\textbf{block\_mid} (centered block, 2 gaps),
+\textbf{clustered4} (4 evenly-spaced blocks, ${\sim}5$ gaps), and
+\textbf{scattered} (evenly-spaced single tokens, ${\sim}1400$ gaps).
+Each is evaluated under two presentations:
+\textbf{Gapless} (compact prompt, no enrichment) and
+\textbf{Evicted} (full prefill then post-prefill eviction, keys at original RoPE
+positions --- the SnapKV mechanism).
 
 \begin{table}[H]
 \centering
@@ -754,13 +700,10 @@ Table~\ref{tab:t2} reveals several non-obvious patterns across the five geometri
   outputs such as repetitive loops.
 \item
   \textbf{Streaming\_approx geometry: gap position determines outcome.}
-  Adding just 4 sink tokens before the tail block shifts the single gap
-  from the prefix boundary to the early-middle of the sequence, and the
-  enrichment effect reverses completely: evicted (0.081) is 0.55$\times$ gapless
-  (0.146) --- beneficial rather than damaging. The retained tokens now
-  have both a sequence-initial anchor and the recency tail; the evicted
-  middle content enriches their representations without creating the same
-  systematic dependency on absent prefix context.
+  Adding 4 sink tokens before the tail block shifts the single gap to the early-middle
+  of the sequence, and the enrichment effect reverses: evicted (0.081) is 0.55$\times$ gapless
+  (0.146) --- beneficial rather than damaging. Sink tokens provide an anchor; the evicted middle
+  content enriches retained representations without creating a prefix dependency.
 \item
   \textbf{Block\_mid and clustered4} show virtually no enrichment
   effect (1.0$\times$). These geometries discard the recency tail, so their
@@ -769,28 +712,21 @@ Table~\ref{tab:t2} reveals several non-obvious patterns across the five geometri
   signal.
 \item
   \textbf{Scattered geometry: enrichment strongly beneficial (0.27$\times$).}
-  Uniformly-distributed positions with enrichment substantially
-  outperform gapless (0.519 vs 0.138) --- enriched keys carry
-  information about evicted context that compact-prompt construction
-  cannot replicate, even at the same token budget.
+  Evicted (0.138) substantially outperforms gapless (0.519): enriched keys carry
+  information about evicted context that compact-prompt construction cannot replicate.
 \end{itemize}
 
 The synthetic analysis isolates mechanism; task-level WTV variance in \S{}3 and \S{}5
 reflects how well each geometry aligns with where relevant content actually
 appears in a given task, which the content-blind synthetic cannot predict.
 
-These results provide a mechanistic account of two patterns in \S{}5.2.
-Streaming and Naive share a structurally similar geometry --- both
-retain sink tokens plus a recency tail with a middle gap, approximating
-streaming\_approx --- but Streaming undergoes post-prefill eviction
-while Naive is prompt truncation. The WTV gap between them isolates the
-enrichment effect: same geometry, enrichment is the differentiator.
-Notably, streaming\_approx achieves the lowest absolute evicted WTV
-(0.081), lower than scattered (0.138), so geometry does not explain
-SnapKV's real-world lead over Streaming in \S{}5.2. That advantage comes
-from selection quality: attention-score selection covers relevant
-content distributed throughout the document, while a fixed recency
-window does not.
+These results explain two patterns in \S{}5.2.
+Streaming and Naive share a structurally similar geometry (sink tokens + recency tail,
+approximating streaming\_approx), but Streaming undergoes post-prefill eviction while Naive
+does not: the WTV gap isolates the enrichment effect.
+Streaming\_approx achieves the lowest absolute evicted WTV (0.081), lower than scattered
+(0.138), so geometry alone does not explain SnapKV's lead over Streaming: that advantage
+comes from selection quality, not structure.
 
 
 
@@ -799,46 +735,19 @@ window does not.
 \section{7. Why Compression Quality Appears Better Than It Actually Is}\label{why-compression-quality-appears-better}}
 
 SnapKV and PyramidKV lead \(F_{\text{out}}\) across all retention rates
-(Table~\ref{tab:t4}), and they also lead WTV faithfulness. The aggregate numbers,
-however, conceal three structural effects that distort how well compression
-quality is perceived to generalize.
-
-\textbf{Enrichment and the short-answer advantage} (\S{}7.1).  Post-prefill
-enrichment --- the richer KV representations that result from an uncompressed
-prefill --- inflates \(F_{\text{out}}\) on short-answer tasks where a single
-correct word dominates the score.  WTV, being teacher-forced on the full
-model's output sequence, is immune.
-
-\textbf{Output-length effects} (\S{}7.2).  The enrichment advantage
-is concentrated on short outputs and dilutes on long ones as generated tokens
-accumulate in the KV cache.  Splitting by output length reveals that
-\(F_{\text{out}}\) gaps between methods are largely driven by short-answer
-tasks; on long-form outputs the ranking shifts substantially, and WTV is a
-more reliable guide to faithfulness at any length.
-
-\textbf{Selection blind spot} (\S{}7.3).  Attention-based
-scoring produces a systematic positional bias: across models (Llama, Mistral),
-the retained tokens form a bell curve peaking
-near the middle of the sequence, with near-zero selection from the first 30\% of
-the context.  This matters most for tasks where critical content is distributed
-throughout the document rather than concentrated at the end---particularly
-summarization, which has no retrieval target to focus attention and suffers the
-largest WTV penalty as a result.
+(Table~\ref{tab:t4}), and they also lead WTV. The aggregate numbers,
+however, conceal structural effects that distort how well compression quality appears to generalize.
 
 \hypertarget{first-token-advantage}{%
 \subsection{7.1 Enrichment and the Short-Answer Advantage}\label{first-token-advantage}}
 
-All post-prefill methods compute a complete, uncompressed prefill before
-eviction. The retained KV pairs therefore carry representations formed
-under full-context attention over the entire sequence --- each key and
-value encodes cross-token interactions that would be absent if attention
-had been restricted during prefill. This richer representation makes the
-compressed cache a better approximation of the full model's state at every
-decode position. Enrichment benefits both \(F_{\text{out}}\) and WTV: it
-is a genuine quality improvement, not an artifact of evaluation procedure.
+All post-prefill methods perform a complete, uncompressed prefill before eviction.
+The retained KV pairs therefore carry representations formed under full-context attention ---
+each key and value encodes cross-token interactions that would be absent in a shorter prompt.
+Enrichment benefits both \(F_{\text{out}}\) and WTV: it is a genuine quality improvement,
+not an artifact of evaluation.
 
-That enrichment is 
-what drives the short-answer \(F_{\text{out}}\) advantage is confirmed by
+That enrichment drives the short-answer \(F_{\text{out}}\) advantage is confirmed by
 comparing SnapKV to the recompute-over-gaps variant introduced in \S{}6.2
 (Table~\ref{tab:rog}): both use identical attention-score selection at
 the same retention budget; only the eviction point differs. The
@@ -874,23 +783,17 @@ as generated tokens accumulate in the cache.
 
 The enrichment advantage concentrates on short outputs and dilutes as
 generated tokens accumulate in the KV cache.
-Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} resolve both
-metrics into ten equal-count decile bins spanning the full range of full-model
-output lengths ($n \approx 160$ per bin), showing both 65\% and 35\% retention.
-
-The $F_{\text{out}}$ panels show
-that intelligent selection matters for short outputs but not long ones:
-SnapKV and PyramidKV lead Random eviction by 14--18 points at the shortest
-outputs (7 words: 89--92\% vs.\ 74\%), but the gap narrows to under 5 points
-beyond 100 words and to under 2 points at 441 words.  Beyond roughly 100 words,
-all methods --- including Streaming and Naive --- converge to similar
-\(F_{\text{out}}\) values, and the convergence is nearly complete at 35\%
-retention (spread of \textasciitilde3 points across all methods at 441 words,
-vs.\ 41 points at 7 words).  
+Figure~\ref{fig:wtv-by-length} resolves WTV into ten equal-count decile bins
+spanning the full range of full-model output lengths ($n \approx 160$ per bin),
+showing both 65\% and 35\% retention.
+On \(F_{\text{out}}\), selection matters for short outputs but not long ones:
+SnapKV and PyramidKV lead Random by 14--18 points at the shortest outputs
+(7 words: 89--92\% vs.\ 74\%), narrowing to under 5 points beyond 100 words
+and to under 2 points at 441 words.
 
 \pgfplotsset{
   outlen/.style={
-    width=0.46\textwidth, height=5.5cm,
+    width=0.46\textwidth, height=4.2cm,
     xmode=log, xmin=5, xmax=600,
     xtick={10,30,100,300}, xticklabels={10,30,100,300},
     xlabel={Full-model output (words)},
@@ -901,85 +804,25 @@ vs.\ 41 points at 7 words).
   }
 }
 
-\begin{figure*}[tp]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[
-  group style={group size=2 by 1, horizontal sep=1.4cm},
-  outlen,
-  ymin=25, ymax=100,
-  ytick={40,60,80,100},
-]
-\nextgroupplot[
-  title={65\% retention},
-  ylabel={$F_{\text{out}}$ (\%)},
-  legend to name={foutLenLeg},
-  legend style={draw=none, font=\scriptsize, column sep=0.7em},
-  legend columns=5,
-]
-\addplot[color=cSnap,   solid,        mark=*]
-  coordinates{(8,89.5)(18,91.0)(21,92.3)(24,93.2)(26,94.8)(39,86.0)(69,74.8)(96,69.8)(258,52.6)(460,45.4)};
-\addlegendentry{SnapKV}
-\addplot[color=cPyr,    dashed,       mark=square*]
-  coordinates{(8,92.1)(18,92.7)(21,93.4)(24,93.5)(26,94.1)(39,83.2)(69,77.1)(96,67.3)(258,54.7)(460,46.9)};
-\addlegendentry{PyramidKV}
-\addplot[color=cRandom, dash dot,     mark=diamond*]
-  coordinates{(7,74.3)(18,67.5)(21,71.2)(23,74.7)(26,66.6)(43,71.0)(69,62.3)(95,53.3)(309,42.8)(441,39.8)};
-\addlegendentry{Random}
-\addplot[color=cStream, dotted,       mark=triangle*]
-  coordinates{(8,71.8)(18,62.1)(21,68.0)(24,70.7)(26,72.0)(39,67.7)(69,60.0)(96,56.4)(258,46.7)(460,38.6)};
-\addlegendentry{Streaming}
-\addplot[color=cNaive,  dash dot dot, mark=o]
-  coordinates{(8,64.7)(18,72.3)(21,76.1)(24,84.0)(26,76.3)(39,73.6)(69,63.1)(96,71.4)(258,54.8)(460,49.7)};
-\addlegendentry{Naive}
-%
-\nextgroupplot[title={35\% retention}, yticklabels={}]
-\addplot[color=cSnap,   solid,        mark=*]
-  coordinates{(8,78.6)(18,77.0)(21,83.6)(24,85.7)(26,85.2)(39,72.6)(69,60.9)(96,53.5)(258,38.6)(460,36.1)};
-\addplot[color=cPyr,    dashed,       mark=square*]
-  coordinates{(8,78.8)(18,77.2)(21,84.3)(24,85.4)(26,85.4)(39,72.3)(69,60.9)(96,53.5)(258,39.0)(460,36.2)};
-\addplot[color=cRandom, dash dot,     mark=diamond*]
-  coordinates{(7,62.2)(18,53.5)(21,56.4)(23,63.0)(26,52.3)(43,56.1)(69,52.7)(95,46.7)(309,35.1)(441,36.1)};
-\addplot[color=cStream, dotted,       mark=triangle*]
-  coordinates{(8,56.1)(18,51.9)(21,56.8)(24,63.1)(26,66.4)(39,59.4)(69,51.2)(96,43.9)(258,35.7)(460,33.6)};
-\addplot[color=cNaive,  dash dot dot, mark=o]
-  coordinates{(8,37.7)(18,48.2)(21,48.2)(24,57.5)(26,53.0)(39,57.8)(69,48.8)(96,41.6)(258,38.1)(460,36.2)};
-\end{groupplot}
-\node[yshift=-2.1cm] at ($(group c1r1.south)!0.5!(group c2r1.south)$)
-  {\pgfplotslegendfromname{foutLenLeg}};
-\end{tikzpicture}
-\caption{$F_{\text{out}}$ by full-model output length (Llama-3.1-8B, 16 tasks, $n \approx 155$/bin).}
-\label{fig:fout-by-length}
-\end{figure*}
-
 The WTV panels show the complementary
 picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
 in full effect).  Random eviction is 3--4$\times$ worse at the same lengths
 but narrows to $\sim$1.3$\times$ beyond 300 words.  
 The WTV increase with output length reflects progressive enrichment loss.
 
-SnapKV's compressed cache retains the tokens most attended during prefill,
-giving the compressed model a close approximation to the full model for
-predicting early generated tokens --- the response's framing and main points
-are captured by the top-attended entries.  As generation deepens, subsequent
-tokens require more precise document recall: specific figures, quoted phrases,
-structural details that were not in the top-attended set.  The full model,
-retaining the complete document representation, produces more confident
-distributions over these tokens while the compressed model must rely on its enriched
-but incomplete cache and the distributional gap widens over steps.  
-
-Naive, which never benefited from enrichment, is nearly flat across all output lengths
---- the flatness is the control that isolates enrichment as the driver.  The WTV drop
-in the final bin (\textasciitilde441 words, ${\approx}600$ tokens) is consistent
-with teacher-forced dilution: all five methods drop by 15--24\% from the
-preceding bin, including Naive, which has no enrichment to lose.  The common
-mechanism is that by ${\sim}600$ generated tokens the shared y\textsuperscript{*}
-context represents a growing fraction of the conditioning signal for both models,
-pulling their distributions toward the same dominant context and reducing
-divergence regardless of which tokens were retained.
+SnapKV retains the most-attended tokens, capturing framing and main points; as generation
+deepens, subsequent tokens require more precise recall --- specific figures, structural
+details not in the top-attended set --- and the gap widens as the enriched but incomplete
+cache falls short.
+Naive, which never benefited from enrichment, is nearly flat across output lengths:
+this flatness isolates enrichment as the driver.
+The WTV drop in the final bin (${\approx}441$ words, ${\approx}600$ tokens) reflects
+teacher-forced dilution: all five methods drop 15--24\% including Naive, as the shared
+y\textsuperscript{*} context grows to dominate conditioning and pulls distributions together
+regardless of cache contents.
 
 
-\begin{figure*}[tp]
+\begin{figure*}[!t]
 \centering
 \begin{tikzpicture}
 \begin{groupplot}[
@@ -1025,167 +868,20 @@ divergence regardless of which tokens were retained.
 \addplot[color=cNaive,  dash dot dot, mark=o]
   coordinates{(7,0.1743)(19,0.2154)(21,0.2094)(24,0.1889)(27,0.1918)(48,0.2028)(84,0.1479)(98,0.1780)(375,0.2690)(444,0.2208)};
 \end{groupplot}
-\node[yshift=-2.1cm] at ($(group c1r1.south)!0.5!(group c2r1.south)$)
+\node[yshift=-1.5cm] at ($(group c1r1.south)!0.5!(group c2r1.south)$)
   {\pgfplotslegendfromname{wtvLenLeg}};
 \end{tikzpicture}
 \caption{$F_{\text{WTV}}$ by full-model output length (Llama-3.1-8B, 16 tasks, $n \approx 155$/bin).}
 \label{fig:wtv-by-length}
 \end{figure*}
 
-The WTV pattern provides essential context for interpreting the \(F_{\text{out}}\)
-convergence.
-One obvious rationalization for the convergence of \(F_{\text{out}}\) on long answers
-is that the probability of divergence from the uncompressed baseline increases
-with the length of the response so regardless of the exact method, any compressed
-model will fail to reproduce the same wording. WTV explicitly contradicts
-this rationalization because by teacher-forcing using the baseline, 
-it guarantees that all methods are calculated from the same response. So 
-while at short lengths the methods have widely differing WTV, the fact that all
-methods have nearly identical WTV around at 500 words with 35\% retention 
-demonstrates that the convergence
-is driven almost completely by the dilution of enrichment. 
+A natural rationalization for \(F_{\text{out}}\) convergence at long outputs is that any
+compressed model will fail to reproduce exact wording as responses grow longer.
+WTV contradicts this: by teacher-forcing on the same y\textsuperscript{*}, it evaluates all
+methods on an identical response, so the near-identical WTV at ${\approx}500$ words under
+35\% retention confirms that convergence is driven by enrichment dilution, not wording
+randomness.
 
-\hypertarget{selection-blind-spot}{%
-\subsection{7.3 The Selection Blind Spot}\label{selection-blind-spot}}
-
-Attention-based scoring selects the tokens the model attends to most during
-prefill.  This seems like the right signal, yet both the WTV and \(F_{\text{out}}\)
-results show that selection quality matters enormously.  A natural question is
-\emph{what} the selection actually looks like: does attention concentrate on the
-right tokens, or does it reflect a systematic bias in where the model looks?
-
-Figure~\ref{fig:position-hist} answers this.  For each retained token, we record
-its position as a fraction of the total sequence length, averaged over all layers
-and attention heads.  Across 20 examples on five diverse LongBench tasks
-(NarrativeQA, GovReport, HotpotQA, PassageRetrieval, TREC), the distribution is
-not uniform: it forms a bell curve peaking at 45--65\% of the sequence, with
-near-zero selection below 30\% and a narrow recency spike at the very end (the
-fixed window).  The first quarter of every context---where background, definitions,
-and framing typically appear---is almost entirely discarded.
-
-The same bell curve appears on Mistral-7B-v0.3 (Figure~\ref{fig:position-hist}),
-confirming the pattern is a property of the attention mechanism rather
-than of any particular model architecture. At 35\% retention (right panel)
-the peak shifts toward the sequence end and the recency spike grows, but
-the first-quarter dead zone persists on both models.
-
-\begin{figure*}[tp]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[
-  group style={group size=2 by 1, horizontal sep=2.0cm},
-  width=0.46\textwidth,
-  height=4.2cm,
-  ybar,
-  every axis/.append style={bar width=8pt},
-  xlabel={Relative position},
-  ymin=0, ymax=32,
-  xtick={0.05,0.25,0.45,0.65,0.85},
-  xticklabels={0,0.25,0.45,0.65,0.85},
-  xticklabel style={font=\footnotesize},
-  yticklabel style={font=\footnotesize},
-  xlabel style={font=\footnotesize},
-  ylabel style={font=\footnotesize,yshift=-4pt},
-  tick align=outside,
-  minor tick num=0,
-  enlarge x limits=0.08,
-  legend style={font=\footnotesize,at={(0.02,0.98)},anchor=north west},
-  legend cell align=left,
-]
-\nextgroupplot[title={\footnotesize 65\% retention},
-  ylabel={Fraction of retained tokens (\%)}]
-\addplot[fill=blue!40,draw=blue!60] coordinates {
-  (0.05,0.0)(0.15,0.2)(0.25,1.8)(0.35,10.5)(0.45,23.8)(0.55,26.8)(0.65,18.3)(0.75,9.4)(0.85,4.8)(0.95,4.5)
-};
-\addlegendentry{Llama}
-\addplot[fill=orange!50,draw=orange!80] coordinates {
-  (0.05,0.2)(0.15,0.2)(0.25,2.2)(0.35,11.7)(0.45,24.4)(0.55,25.7)(0.65,17.0)(0.75,9.0)(0.85,4.8)(0.95,4.8)
-};
-\addlegendentry{Mistral}
-\nextgroupplot[title={\footnotesize 35\% retention}, yticklabels={}]
-\addplot[fill=blue!40,draw=blue!60] coordinates {
-  (0.05,0.0)(0.15,0.2)(0.25,0.4)(0.35,3.5)(0.45,13.0)(0.55,24.6)(0.65,25.1)(0.75,15.6)(0.85,8.4)(0.95,9.1)
-};
-\addlegendentry{Llama}
-\addplot[fill=orange!50,draw=orange!80] coordinates {
-  (0.05,0.2)(0.15,0.2)(0.25,0.8)(0.35,5.2)(0.45,15.8)(0.55,25.6)(0.65,23.7)(0.75,14.3)(0.85,7.2)(0.95,7.0)
-};
-\addlegendentry{Mistral}
-\end{groupplot}
-\end{tikzpicture}
-\caption{SnapKV retained token positions as a fraction of sequence length,
-  averaged over layers and heads (5 LongBench tasks, $n=20$, 10\%-wide bins).}
-\label{fig:position-hist}
-\end{figure*}
-
-A complementary experiment makes the practical consequence explicit: a stochastic selection that \emph{mimics the bell-curve shape}
-but draws tokens randomly within it scores 53.5\% \(F_{\text{out}}\) at 65\%
-retention---seven points below uniform random eviction (61.1\%) and 25 points below
-SnapKV (78.7\%).  The bell shape is not what makes attention-based selection
-valuable; the specific tokens chosen are.  The bias toward the middle of the sequence
-is incidental to the scoring function, and on tasks where the critical content is
-near the beginning---or distributed throughout---it actively hurts.
-
-\label{summarization-hardest-case}%
-The per-task breakdown in Appendix~C reveals a structural divide that aggregate numbers obscure: summarization tasks (GovReport, QMSum, MultiNews) show consistently high WTV across all methods, while retrieval and classification tasks reach near-zero WTV at the same retention rates. Table~\ref{tab:t-summ} makes the contrast explicit.
-
-\begin{table}[H]
-\centering
-\small
-\caption{WTV faithfulness on summarization vs.\ QA tasks (Llama-3.1-8B, 65\% retention, lower is better)}
-\label{tab:t-summ}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Task & Naive & Streaming & SnapKV & Pyr\\
-\midrule
-\multicolumn{5}{l}{\textit{Summarization}}\\
-GovReport & 0.115 & 0.192 & 0.078 & \textbf{0.051}\\
-QMSum     & 0.123 & 0.119 & 0.068 & \textbf{0.053}\\
-MultiNews & 0.232 & 0.321 & 0.163 & \textbf{0.126}\\
-\midrule
-\multicolumn{5}{l}{\textit{Retrieval / classification}}\\
-HotpotQA  & 0.159 & 0.054 & \textbf{0.008} & \textbf{0.008}\\
-TriviaQA  & 0.138 & 0.021 & \textbf{0.001} & 0.002\\
-TREC      & 0.137 & 0.007 & \textbf{0.001} & 0.002\\
-\bottomrule
-\end{tabular}
-
-\center Llama-3.1-8B, 65\% retention. \textbf{Bold} = best per row.
-\end{table}
-
-On retrieval and classification tasks, SnapKV and PyramidKV achieve near-zero WTV
-(0.001--0.008), more than 100$\times$ lower than Naive. On the three summarization tasks that
-advantage shrinks to 1.5--2.5$\times$, and PyramidKV leads SnapKV by a meaningful margin
-(GovReport: 0.051 vs.\ 0.078; MultiNews: 0.126 vs.\ 0.163).
-
-The explanation is structural. Retrieval tasks have a localized answer; attention-guided selection
-concentrates the retained cache around that answer's context. Summarization has no retrieval
-target: the instruction is a generic ``summarize'' directive, so attention scores do not
-preferentially identify any particular region of the document. Selection reverts to a positional
-prior (Figures~\ref{fig:fout-by-length}--\ref{fig:wtv-by-length}
-already show that selection and random eviction converge on long outputs), and the task requires
-content from \emph{across} the document that is systematically evicted.
-
-Naive truncation is comparatively more competitive on summarization. On HotpotQA and 2WikiMQA it
-is 20$\times$ worse than SnapKV; on GovReport it is only 1.5$\times$ worse (0.115 vs.\ 0.078).
-Truncation preserves the document's opening paragraphs intact, and for long reports the leading
-section is disproportionately informative.
-
-PyramidKV's advantage over SnapKV on summarization persists from 65\% to 50\%
-(GovReport: 0.099 vs.\ 0.114 at 50\%) but vanishes at 35\%, where both methods score
-identically on all three summarization tasks --- the same budget-collapse behaviour as in the
-macro averages (\S{}\ref{wtv-faithfulness-main-results}). The pyramid schedule assigns more
-retained tokens to early and middle layers, where long-range cross-token integration is
-richest; this aligns with what summarization demands, explaining why the advantage
-exists but also why it collapses when per-layer budgets become too small to maintain a
-gradient.
-
-The practical implication is that the 16-task macro average used throughout \S{}3 and \S{}5 underweights
-the summarization failure. SnapKV's aggregate WTV lead over Naive (0.030 vs.\ 0.139 at 65\%)
-is driven almost entirely by near-zero scores on retrieval and classification tasks; on
-GovReport and MultiNews the gap is modest, and at 35\% retention it disappears entirely. A
-deployment whose workload is dominated by long-document summarization should not expect the
-macro WTV ranking to hold.
 
 \hypertarget{inference-performance}{%
 \section{8. Inference Performance}\label{inference-performance}}
@@ -1198,58 +894,73 @@ token (dominated by the prefill pass), and \textbf{time per output token
 Total inference time is the sum of TTFT and the per-token cost multiplied
 by the response length.
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
-\caption{Mean TTFT and TPT. Base model full-context: 6425\,ms TTFT, 67.5\,ms/tok TPT.
-Instruct full-context: 6248\,ms TTFT, 67.1\,ms/tok TPT.}
+\caption{Mean TTFT and TPT. Base model full-context: 3668\,ms TTFT, 54.1\,ms/tok TPT.
+Instruct full-context: 3680\,ms TTFT, 54.1\,ms/tok TPT.}
 \label{tab:ttft}
-\begin{minipage}[t]{0.44\textwidth}
+\begin{minipage}[t]{0.52\textwidth}
 \centering
 \textbf{Base model (Llama-3.1-8B)}\\[4pt]
 \begin{tabular}{@{}llll@{}}
 \toprule
 Method & 65\% & 50\% & 35\%\\
 \midrule
-\multicolumn{4}{@{}l}{\textit{TTFT (ms)}}\\
-Naive     & 2400 & 2082 & 1632\\
-SnapKV    & 6621 & 6872 & 6834\\
-Streaming & 6796 & 6750 & 6861\\
-Pyr       & 6973 & 7245 & 7276\\
+\multicolumn{4}{@{}l}{\textit{TTFT (ms, \% vs full context)}}\\
+Naive     & 2929\pct{{-}20\%} & 2447\pct{{-}33\%} & 1433\pct{{-}61\%}\\
+Streaming & 3695\pct{+1\%}    & 3693\pct{+1\%}    & 3692\pct{+1\%}\\
+SnapKV    & 3711\pct{+1\%}    & 3716\pct{+1\%}    & 3718\pct{+1\%}\\
+Pyr       & 3706\pct{+1\%}    & 3721\pct{+1\%}    & 3715\pct{+1\%}\\
 \midrule
-\multicolumn{4}{@{}l}{\textit{TPT (ms/tok, compressed methods)}}\\
-All       & 53.5 & 48.4 & 43.6\\
+\multicolumn{4}{@{}l}{\textit{TPT (ms/tok, all methods, \% vs full)}}\\
+          & 41.9\pct{{-}22\%} & 37.0\pct{{-}32\%} & 31.9\pct{{-}41\%}\\
 \bottomrule
 \end{tabular}
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.46\textwidth}
+\begin{minipage}[t]{0.44\textwidth}
 \centering
 \textbf{Instruct (Llama-3.1-8B-Instruct)}\\[4pt]
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}lll@{}}
 \toprule
 Method & b=256 & b=1024\\
 \midrule
-\multicolumn{3}{@{}l}{\textit{TTFT (ms)}}\\
-Naive     &    85 &    397\\
-Streaming &  6238 &   6387\\
-SnapKV    &  5877 &   6299\\
-Pyr       &  6219 &   6344\\
+\multicolumn{3}{@{}l}{\textit{TTFT (ms, \% vs full context)}}\\
+Naive     &    41\pct{{-}99\%} &   228\pct{{-}94\%}\\
+Streaming & 3695\pct{0\%}      &  3688\pct{0\%}\\
+SnapKV    & 3700\pct{+1\%}     &  3713\pct{+1\%}\\
+Pyr       & 3688\pct{0\%}      &  3701\pct{+1\%}\\
 \midrule
-\multicolumn{3}{@{}l}{\textit{TPT (ms/tok, compressed methods)}}\\
-All       &  32.4 &   37.5\\
+\multicolumn{3}{@{}l}{\textit{TPT (ms/tok, all methods, \% vs full)}}\\
+          &  25.9\pct{{-}52\%} &  27.4\pct{{-}49\%}\\
 \bottomrule
 \end{tabular}
 \end{minipage}
 
-\medskip
-V100 GPU fp16; 20 examples per task, averaged over
+\smallskip
+L40 44\,GB GPU, fp16; $n{\geq}66$ examples per task, averaged over
 2WikiMQA, MultifieldQA, Qasper, RepoBench-P, and TriviaQA.
 \end{table*}
 
-Naive cuts TTFT by 63--75\% at base-model retention rates and to 85--397\,ms for the instruct model, since it shortens the prefill.
-Post-prefill methods (SnapKV, Streaming, PyramidKV) must process the full prompt before eviction, so TTFT matches or slightly exceeds the full-context baseline (+3--13\%); no post-prefill method can reduce TTFT.
-Decode speed (TPT) improves for all compressed methods: at 65\% retention, mean TPT is about 20\% faster; at 35\%, about 30\% faster. At the instruct budget $b$=256, TPT is 52\% faster.
+Table~\ref{tab:ttft} shows TTFT and TPT for both models. Naive cuts TTFT
+dramatically in both settings: 20--61\% at base-model retention rates, and
+to just 41\,ms (budget~=~256) or 228\,ms (budget~=~1024) for the instruct
+model. All post-prefill eviction methods cluster at roughly the same TTFT as
+the full-context baseline ($\approx$3.7\,s): performing a full prefill over the
+uncompressed prompt before pruning, they cannot provide prefill savings regardless
+of retention rate. The KV eviction step itself is negligible---TTFT varies by
+less than 30\,ms across all three methods and all three retention rates. No
+KV-pruning method using post-prefill eviction can reduce prefill cost: the full
+prompt must be processed regardless.
+
+Decode speed (TPT) improves substantially for all compressed methods.
+At 65\% retention, mean TPT is 22\% faster than full-context (42\,ms vs.\ 54\,ms);
+at 35\% retention it is 41\% faster (32\,ms vs.\ 54\,ms). Since all three
+selection methods retain the same total token count at a given rate, their
+TPT values are essentially identical.
+For the instruct model, TPT at budget~=~256 is 52\% faster than full-context
+(26\,ms vs.\ 54\,ms) and at budget~=~1024 it is 49\% faster (27\,ms vs.\ 54\,ms).
 
 \hypertarget{conclusion}{%
 \section{9. Conclusion}\label{conclusion}}
@@ -1259,55 +970,37 @@ the full and compressed model's per-step token distributions --- as the
 primary metric for evaluating KV cache compression fidelity, alongside
 output faithfulness \(F_{\text{out}}\) as a human-readable behavioral anchor.
 
-On base models, scattered-selection methods (SnapKV, PyramidKV) are the most
-faithful by WTV at every retention rate on both Llama-3.1-8B and Mistral-7B-v0.3,
-with WTV values of 0.025--0.067 at 65--35\% retention vs 0.085--0.174 for
-Streaming and 0.116--0.200 for Naive. The gap has two sources: enrichment from a full prefill (which Streaming
-also gains, explaining why it leads Naive), and selection quality ---
-attention-score selection covers relevant content throughout the document,
-while Streaming's recency window does not (\S{}6). The same pattern holds at instruct budgets: SnapKV leads
-at budgets 256 and 1024 on both Llama and Mistral instruct models.
+On base models, scattered-selection methods (SnapKV, PyramidKV) are the most faithful
+by WTV at every retention rate on both Llama-3.1-8B and Mistral-7B-v0.3
+(WTV 0.025--0.067 vs.\ 0.085--0.174 for Streaming and 0.116--0.200 for Naive).
+The gap has two sources: enrichment from a full prefill --- which Streaming also
+gains, explaining why it leads Naive --- and selection quality: attention-score
+selection covers relevant content throughout the document, while Streaming's recency
+window does not. The same pattern holds at instruct budgets.
 
-The mechanism analysis in \S{}6 has broader implications for compression
-method design. The near-perfect faithfulness of scattered post-prefill
-eviction (WTV 0.028) does not arise simply from retaining the right
-tokens: the same tokens without a full prefill (SnapKV-Select, 0.120)
-or with a full prefill but masked enrichment (recompute-over-gaps,
-0.187) perform far worse. The decisive factor is that scattered
-retention after a full prefill allows each retained KV pair to carry a
-representation that attended over the entire original sequence,
-including tokens evicted immediately afterward. 
+The mechanism analysis reveals that this near-perfect faithfulness (WTV 0.028) does not
+arise from token selection alone: the same tokens without a full prefill (SnapKV-Select,
+0.120) or with enrichment blocked during prefill (recompute-over-gaps, 0.187) perform far
+worse. Scattered retention after full prefill allows each KV pair to carry a
+representation that attended over the entire original sequence, including tokens evicted
+afterward. Block eviction cannot replicate this: selection by position rather than content
+relevance means a fixed window misses relevant content distributed throughout the prompt,
+regardless of boundary placement.
 
-The gap geometry analysis (\S{}6.3) clarifies why block eviction cannot
-serve as a viable alternative. A recency window without initial sink
-tokens incurs a severe WTV penalty (3.6$\times$), and while adding sink tokens reduces
-this, block
-eviction selects tokens by position rather than by content relevance
-and no choice of boundary placement fixes this. For documents where
-relevant content is distributed throughout the prompt --- the typical
-case in LongBench --- a fixed window misses it regardless. SnapKV's
-advantage is that attention-score selection can place retained tokens
-wherever the relevant content actually is.
+Both metrics are needed to see through the enrichment effect.
+Post-prefill enrichment inflates short-answer \(F_{\text{out}}\) for selection
+methods regardless of distributional faithfulness at subsequent steps.
+WTV exposes the same asymmetry --- SnapKV's WTV is 7$\times$ worse on long-form outputs
+than short at 65\% --- and confirms that the aggregate \(F_{\text{out}}\) advantage of
+selection methods is partly a measurement artifact driven by short-answer tasks.
+On long-form tasks, where compression would actually reduce decode time, the advantage
+substantially narrows.
 
-Both metrics are needed to see through the enrichment effect: the full-context
-prefill before eviction produces high-quality compressed KV pairs that inflate
-short-answer \(F_{\text{out}}\) for selection methods regardless of how faithfully
-they reproduce the full model's distributions at subsequent steps. WTV exposes
-the same asymmetry --- SnapKV's WTV is 7$\times$ worse on long-form outputs than short
-at 65\% --- and confirms that the aggregate advantage of selection methods in
-\(F_{\text{out}}\) is partly a measurement artifact driven by LongBench's
-short-answer tasks.
-On long-form tasks, where reduced decode length would actually accelerate
-inference, the \(F_{\text{out}}\) advantage of selection methods over Naive
-truncation substantially narrows.
-
-The timing results therefore reveal a fundamental mismatch between where selection methods
-are most accurate and where they actually save time. Post-prefill eviction methods
---- SnapKV, PyramidKV --- must process the full prompt before trimming, so TTFT is
-never reduced below the full-context baseline; it is slightly higher
-(Table~\ref{tab:ttft}). For short-answer tasks where TTFT dominates total latency,
-selection methods deliver faithfulness gains with no latency benefit. The
-faithfulness advantage exists precisely where compression provides no speedup.
+This reveals a fundamental mismatch. Post-prefill eviction methods must process the full
+prompt before trimming, so TTFT is never reduced (Table~\ref{tab:ttft}). For short-answer
+tasks where TTFT dominates latency, selection methods deliver faithfulness gains with no
+latency benefit. The faithfulness advantage exists precisely where compression provides
+no speedup.
 
 \clearpage
 \hypertarget{references}{%
@@ -1516,7 +1209,7 @@ Results}\label{appendix-a-ground-truth-accuracy-per-task-results}
 (higher is better). Bold = best compressed method per row; ``Full'' is
 the reference.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A1a. 65\% retention.}
@@ -1545,7 +1238,7 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A1b. 50\% retention.}
@@ -1574,7 +1267,7 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A1c. 35\% retention.}
@@ -1607,7 +1300,7 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 (higher is better). Bold = best compressed method per row; Full is the
 reference.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A2a. 65\% retention.}
@@ -1636,7 +1329,7 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A2b. 50\% retention.}
@@ -1665,7 +1358,7 @@ Task & Full & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table A2c. 35\% retention.}
@@ -1703,7 +1396,7 @@ budget = 256 tokens (higher is better). ``Full'' is the reference and is not bol
 Bold = best compressed method per row.
 $n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -1737,7 +1430,7 @@ budget = 1024 tokens (higher is better). ``Full'' is the reference and is not bo
 Bold = best compressed method per row. $n = 100$ per task.
 \(\dag\) = low full-context score; results noisier.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -1773,7 +1466,7 @@ Bold = best compressed method per row.
 $n = 100$ per task. \(\dag\) = low full-context score; results noisier.}
 
 \nopagebreak
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -1807,7 +1500,7 @@ Mistral-7B-Instruct-v0.3, budget = 1024 tokens (higher is better).
 Full = uncompressed model. Bold = best compressed method per row.
 \dag{}Long-context task. $n = 100$ per task.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -1844,7 +1537,7 @@ Results}\label{appendix-b-wtv-faithfulness-per-task-results}}
 \textbf{Tables B1a--B1c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Llama-3.1-8B
 (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B1a. 65\% retention.}
@@ -1873,7 +1566,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B1b. 50\% retention.}
@@ -1902,7 +1595,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B1c. 35\% retention.}
@@ -1934,7 +1627,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \textbf{Tables B2a--B2c. WTV faithfulness (\(F_{\text{WTV}}\)) per task, Mistral-7B-v0.3
 (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B2a. 65\% retention.}
@@ -1963,7 +1656,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B2b. 50\% retention.}
@@ -1992,7 +1685,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B2c. 35\% retention.}
@@ -2024,7 +1717,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \textbf{Table B3a. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
 budget = 256 tokens (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B3a. Llama-3.1-8B-Instruct, $b$=256.}
@@ -2056,7 +1749,7 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \textbf{Table B3b. WTV faithfulness ($F_{\text{WTV}}$) per task, Llama-3.1-8B-Instruct,
 budget = 1024 tokens (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B3b. Llama-3.1-8B-Instruct, $b$=1024.}
@@ -2088,7 +1781,7 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \textbf{Table B4a. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
 budget = 256 tokens (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B4a. Mistral-7B-Instruct-v0.3, $b$=256.}
@@ -2120,7 +1813,7 @@ Task & Naive & Streaming & SnapKV & Pyr\\
 \textbf{Table B4b. WTV faithfulness ($F_{\text{WTV}}$) per task, Mistral-7B-Instruct-v0.3,
 budget = 1024 tokens (lower is better). Bold = best per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table B4b. Mistral-7B-Instruct-v0.3, $b$=1024.}
@@ -2157,7 +1850,7 @@ Results}\label{appendix-c-output-faithfulness-per-task-results}}
 \textbf{Tables C1a--C1c. \(F_{\text{out}}\) per task, Llama-3.1-8B
 (higher is better). Bold = highest value per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C1a. 65\% retention.}
@@ -2186,7 +1879,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C1b. 50\% retention.}
@@ -2215,7 +1908,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C1c. 35\% retention.}
@@ -2247,7 +1940,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \textbf{Tables C2a--C2c. \(F_{\text{out}}\) per task, Mistral-7B-v0.3
 (higher is better). Bold = highest value per row.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C2a. 65\% retention.}
@@ -2276,7 +1969,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C2b. 50\% retention.}
@@ -2305,7 +1998,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \caption*{Table C2c. 35\% retention.}
@@ -2343,7 +2036,7 @@ instruct model output, not ground-truth answers. Bold = best per row.
 $n = 100$ per task.}
 
 \nopagebreak
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -2376,7 +2069,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 budget = 1024 tokens (higher is better). Scores measure agreement with the full-context
 instruct model output. Bold = best per row. $n = 100$ per task.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -2411,7 +2104,7 @@ instruct model output, not ground-truth answers. Bold = best per row.
 $n = 100$ per task.}
 
 \nopagebreak
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -2444,7 +2137,7 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 budget = 1024 tokens (higher is better). Bold = best per row.
 $n = 100$ per task.}
 
-\begin{table*}[tp]
+\begin{table*}[!tp]
 \centering
 \small
 \begin{tabular}{@{}lrrrrrr@{}}
