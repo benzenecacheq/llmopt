@@ -571,9 +571,9 @@ empirically, and characterizes how gap geometry determines faithfulness outcomes
 \subsection{6.1 The Mechanism}\label{the-mechanism}}
 
 All KV-pruning methods benchmarked here use \emph{post-prefill cache
-eviction}: the model performs one full, unrestricted prefill pass over
-the complete prompt, and only after that pass completes is the cache
-trimmed before the first decode step. The evicted tokens leave positional gaps in the retained sequence ---
+eviction}: the model performs one full prefill pass over
+the complete prompt, then the cache trimmed before the first decode step. 
+The evicted tokens leave positional gaps in the retained sequence ---
 the cache itself is compact, but it no longer covers a contiguous span
 of token positions; retained keys carry their original pre-eviction
 RoPE positions.
@@ -741,6 +741,13 @@ The retained KV pairs therefore carry representations formed under full-context 
 each key and value encodes cross-token interactions that would be absent in a shorter prompt.
 Enrichment benefits both \(F_{\text{out}}\) and WTV: it is a genuine quality improvement,
 not an artifact of evaluation.
+
+A direct consequence is that the first generated token is guaranteed to be identical
+to the full model's output under greedy decoding.
+Cache eviction is implemented as a hook that fires after each attention layer's
+computation during prefill; by the time eviction occurs, the prefill logits at
+position $T$ have already been computed from the full KV cache.
+The compressed cache only takes effect from the second generated token onward.
 
 That enrichment drives the short-answer \(F_{\text{out}}\) advantage is confirmed by
 comparing SnapKV to the recompute-over-gaps variant introduced in \S{}6.2
