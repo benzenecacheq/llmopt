@@ -563,9 +563,8 @@ tokens, the gap widens considerably.
 \hypertarget{eviction-geometry-and-faithfulness}{%
 \section{6. Eviction Geometry and Faithfulness}\label{eviction-geometry-and-faithfulness}}
 
-Post-prefill cache eviction introduces structural effects whose impact depends critically
-on the retained-set geometry. This section establishes the mechanism, confirms it
-empirically, and characterizes how gap geometry determines faithfulness outcomes.
+Post-prefill cache eviction introduces structural effects whose impact depends
+on the retained-set geometry. 
 
 \hypertarget{the-mechanism}{%
 \subsection{6.1 The Mechanism}\label{the-mechanism}}
@@ -580,17 +579,16 @@ RoPE positions.
 
 The full prefill that precedes eviction means that
 retained KV pairs carry representations computed under full-context
-attention over the \emph{entire} original sequence --- they have seen
-tokens that are immediately evicted afterward. We call this property \emph{enrichment}
-throughout \S{}\S{}6--7. 
-The same mechanism also guarantees that the first generated token is identical
-to the full model's output under greedy decoding: the eviction hook fires
+attention over the \emph{entire} original sequence --- they've seen
+tokens that are subsequently evicted. We call this property \emph{enrichment}.
+This also guarantees that the first generated token is identical
+to the full model's output under greedy decoding.  The eviction hook fires
 after each attention layer's computation during prefill, so the logits at
 position $T$ are computed from the full KV cache; the compressed cache
 takes effect from the second token onward.
 
 Naive prompt construction avoids gaps by building a
-shorter input before prefill, but it loses enrichment: those tokens
+shorter input before prefill, but it loses enrichment as the remaining tokens
 have never attended to the evicted content.
 
 
@@ -598,23 +596,18 @@ have never attended to the evicted content.
 \subsection{6.2 Empirical Evidence}\label{empirical-evidence}}
 
 To confirm that mechanism rather than token selection drives the
-faithfulness gap, we compare \(F_{\text{WTV}}\) for SnapKV with KV pruning
-to SnapKV-Select ---
-identical attention-score-based token selection, presented as a new
-prompt rather than patched into the KV cache (Table~\ref{tab:t1}). The same tokens,
-selected by the same algorithm, behave very differently depending on how
-they are presented to the model. 
-
-Table~\ref{tab:t1} also includes \emph{recompute-over-gaps}: the same
-SnapKV-selected tokens, but with the attention mask restricted
-\emph{during} prefill so the model only ever attends to those positions.
-Like SnapKV-Select, it has no enrichment --- evicted tokens are
-invisible throughout. Unlike SnapKV-Select, it preserves the original
-pre-eviction RoPE positions rather than re-indexing to compact positions
-$0\ldots M-1$: because RoPE is applied before the attention mask
-filters to the selected set, the keys carry their original scattered
-positions. Recompute-over-gaps therefore isolates the effect of
-positional scatter without enrichment.
+faithfulness gap, we compare four configurations, all built on
+SnapKV's attention-score selection (Table~\ref{tab:t1}).
+\textbf{SnapKV} applies standard post-prefill eviction: tokens retain
+their original RoPE positions and benefit from enrichment.
+\textbf{SnapKV-Select} re-presents the same tokens as a compact new
+prompt --- re-indexed to positions $0\ldots M{-}1$, no enrichment.
+\textbf{Recompute-over-gaps (ROG)} restricts the prefill attention mask
+to those same tokens: their keys carry original scattered RoPE positions,
+but evicted tokens are never attended to, so there is no enrichment.
+\textbf{Naive} prompt truncation provides a non-SnapKV reference.
+SnapKV and ROG share the same RoPE positions; SnapKV-Select and ROG
+share the same token set without enrichment --- only the positions differ.
 \begin{table}[htbp]
 \centering
 \small
@@ -638,14 +631,11 @@ Mean        & 0.138 & 0.187 & \textbf{0.028} & 0.120\\
 \footnotesize ROG = recompute-over-gaps; Sel = SnapKV-Select.
 \end{table}
 
-Post-prefill eviction (mean 0.028) is substantially more faithful than all
-other configurations. Enrichment from the full prefill is beneficial, and
-WTV captures its effect clearly. Comparing recompute-over-gaps (0.187) to
-SnapKV-Select (0.120) isolates the cost of positional scatter: both use the
-same selected tokens with no enrichment; only the RoPE positions differ ---
-scattered pre-eviction versus compact re-indexed. Recompute-over-gaps is
-worse even than naive prompt construction (0.138), which selects a
-different, non-overlapping token set.
+SnapKV (mean 0.028) is substantially more faithful than all other
+configurations. Comparing ROG (0.187) to SnapKV-Select (0.120) isolates
+the cost of positional scatter: same tokens, no enrichment, only RoPE
+positions differ --- scattered versus compact. ROG is worse even than
+Naive (0.138), which uses a different, non-overlapping token set.
 
 \hypertarget{synthetic-gap-structure-analysis}{%
 \subsection{6.3 Synthetic Gap-Structure
