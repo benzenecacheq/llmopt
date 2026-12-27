@@ -578,12 +578,6 @@ the cache itself is compact, but it no longer covers a contiguous span
 of token positions; retained keys carry their original pre-eviction
 RoPE positions.
 
-A direct consequence is that the first generated token is guaranteed
-identical to the full model's output under greedy decoding:
-the eviction hook fires after each attention layer's computation during
-prefill, so the logits at position $T$ are computed from the full KV cache.
-The compressed cache only takes effect from the second generated token onward.
-
 The full prefill that precedes eviction brings an unexpected benefit:
 retained KV pairs carry representations computed under full-context
 attention over the \emph{entire} original sequence --- they have seen
@@ -591,6 +585,11 @@ tokens that are immediately evicted afterward. We call this property \emph{enric
 throughout \S{}\S{}6--7. Naive prompt construction avoids gaps by building a
 shorter input before prefill, but it loses enrichment: those tokens
 have never attended to the evicted content.
+The same mechanism also guarantees that the first generated token is identical
+to the full model's output under greedy decoding: the eviction hook fires
+after each attention layer's computation during prefill, so the logits at
+position $T$ are computed from the full KV cache; the compressed cache
+takes effect from the second token onward.
 
 
 \hypertarget{empirical-evidence}{%
