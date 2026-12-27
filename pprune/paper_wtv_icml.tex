@@ -537,24 +537,28 @@ Random     & 0.156 & 0.120 & 0.088 & 0.354 & 0.265\\
 \end{table}
 
 Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness
-(per-task breakdowns appear in Appendix B).
-The finding here is more striking.
-The scattered-selection methods (SnapKV, PyramidKV) are substantially more faithful than
-block eviction (Streaming), truncation (Naive), and random eviction
-at every rate. Among scattered-selection methods, SnapKV leads at most base-model
+(per-task breakdowns appear in Appendix~B).
+The method rankings largely mirror those of \S{}5.1: scattered-selection methods
+(SnapKV, PyramidKV) lead at every rate; Streaming, Random, and Naive trail.
+The one notable discordance with F_out concerns Random eviction.
+In F_out, Random scores near Streaming and below Naive on Llama (61.1\% vs.\ 61.1\% and 68.6\% at 65\%);
+in WTV, Random is more faithful than Streaming at every rate on both models
+(0.061 vs.\ 0.085 at 65\% Llama).
+\S{}6 identifies the reason: Random avoids the systematic positional corruption
+that damages Streaming's WTV, even though it cannot select informative tokens ---
+which is why F_out, which depends on word selection, does not register the same advantage.
+
+Among scattered-selection methods, SnapKV leads at most base-model
 configurations, with PyramidKV marginally better at 65\%.
 At 35\% retention, SnapKV and PyramidKV are identical on all 16 tasks for both models
 (Tables~B1c, B2c) --- PyramidKV's per-layer budget gradient collapses to uniform when
 the average per-layer allocation falls to or below the \texttt{window\_size} floor.
-At instruct budgets, SnapKV continues to lead; Streaming
-narrows substantially relative to Naive as budget tightens, suggesting
-block eviction degrades more gracefully than truncation at extreme
-compression.
-The per-task breakdown (Appendix~B) reveals that the WTV advantage of selection methods
-narrows to 1.5--2.5$\times$ on summarization tasks, where attention scoring has no
-retrieval target and selection reverts to a positional prior that systematically
-discards the first third of the context; on retrieval and classification tasks
-the advantage exceeds 100$\times$.
+At instruct budgets, SnapKV continues to lead; Streaming narrows relative to Naive
+as budget tightens, suggesting block eviction degrades more gracefully than truncation
+at extreme compression.
+The per-task breakdown (Appendix~B) shows the WTV advantage of selection methods
+is task-dependent, narrowing on summarization tasks where attention scoring lacks
+a clear retrieval target.
 
 
 \hypertarget{eviction-geometry-and-faithfulness}{%
