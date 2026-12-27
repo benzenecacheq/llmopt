@@ -596,18 +596,19 @@ have never attended to the evicted content.
 \subsection{6.2 Empirical Evidence}\label{empirical-evidence}}
 
 To confirm that mechanism rather than token selection drives the
-faithfulness gap, we compare four configurations, all built on
-SnapKV's attention-score selection (Table~\ref{tab:t1}).
+faithfulness gap, we compare three configurations built on SnapKV's
+attention-score selection, plus Naive prompt truncation as a reference
+(Table~\ref{tab:t1}).
 \textbf{SnapKV} applies standard post-prefill eviction: tokens retain
 their original RoPE positions and benefit from enrichment.
 \textbf{SnapKV-Select} re-presents the same tokens as a compact new
 prompt --- re-indexed to positions $0\ldots M{-}1$, no enrichment.
 \textbf{Recompute-over-gaps (ROG)} restricts the prefill attention mask
-to those same tokens: their keys carry original scattered RoPE positions,
+to those same tokens: keys carry original scattered RoPE positions,
 but evicted tokens are never attended to, so there is no enrichment.
-\textbf{Naive} prompt truncation provides a non-SnapKV reference.
 SnapKV and ROG share the same RoPE positions; SnapKV-Select and ROG
-share the same token set without enrichment --- only the positions differ.
+share the same token set --- only the positions differ.
+
 \begin{table}[htbp]
 \centering
 \small
@@ -615,16 +616,16 @@ share the same token set without enrichment --- only the positions differ.
 \label{tab:t1}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Task & Naive & ROG & SnapKV & Sel\\
+Task & SnapKV & Sel & ROG & Naive\\
 \midrule
-2WikiMQA    & 0.172 & 0.220 & \textbf{0.009} & 0.124\\
-MultifieldQA & 0.131 & 0.159 & \textbf{0.025} & 0.123\\
-Qasper      & 0.161 & 0.191 & \textbf{0.054} & 0.140\\
-QMSum       & 0.123 & 0.187 & \textbf{0.068} & 0.101\\
-RepoBench-P & 0.105 & 0.187 & \textbf{0.011} & 0.140\\
-TriviaQA    & 0.138 & 0.176 & \textbf{0.001} & 0.095\\
+2WikiMQA    & \textbf{0.009} & 0.124 & 0.220 & 0.172\\
+MultifieldQA & \textbf{0.025} & 0.123 & 0.159 & 0.131\\
+Qasper      & \textbf{0.054} & 0.140 & 0.191 & 0.161\\
+QMSum       & \textbf{0.068} & 0.101 & 0.187 & 0.123\\
+RepoBench-P & \textbf{0.011} & 0.140 & 0.187 & 0.105\\
+TriviaQA    & \textbf{0.001} & 0.095 & 0.176 & 0.138\\
 \midrule
-Mean        & 0.138 & 0.187 & \textbf{0.028} & 0.120\\
+Mean        & \textbf{0.028} & 0.120 & 0.187 & 0.138\\
 \bottomrule
 \end{tabular}
 \\[2pt]
@@ -720,7 +721,7 @@ positions --- the SnapKV mechanism).
 \label{fig:gap-geometries}
 \end{figure}
 
-\begin{table}[t]
+\begin{table}[h]
 \centering
 \small
 \caption{Mean \(F_{\text{WTV}}\) (diagnostic) by gap geometry}
