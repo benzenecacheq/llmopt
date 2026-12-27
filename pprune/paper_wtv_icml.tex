@@ -540,8 +540,8 @@ Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness
 (per-task breakdowns appear in Appendix~B).
 The method rankings largely mirror those of \S{}5.1: scattered-selection methods
 (SnapKV, PyramidKV) lead at every rate; Streaming, Random, and Naive trail.
-The one notable discordance with F_out concerns Random eviction.
-In F_out, Random scores near Streaming and below Naive on Llama (61.1\% vs.\ 61.1\% and 68.6\% at 65\%);
+The one notable discordance with \(F_{\text{out}}\) concerns Random eviction.
+In \(F_{\text{out}}\), Random scores near Streaming and below Naive on Llama (61.1\% vs.\ 61.1\% and 68.6\% at 65\%);
 in WTV, Random is more faithful than Streaming at every rate on both models
 (0.061 vs.\ 0.085 at 65\% Llama).
 \S{}6 identifies the reason: Random avoids the systematic positional corruption
