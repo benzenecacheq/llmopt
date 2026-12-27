@@ -546,7 +546,7 @@ in WTV, Random is more faithful than Streaming at every rate on both models
 (0.061 vs.\ 0.085 at 65\% Llama).
 \S{}6 identifies the reason: Random avoids the systematic positional corruption
 that damages Streaming's WTV, even though it cannot select informative tokens ---
-which is why F_out, which depends on word selection, does not register the same advantage.
+which is why \(F_{\text{out}}\), which depends on word selection, does not register the same advantage.
 
 Among scattered-selection methods, SnapKV leads at most base-model
 configurations, with PyramidKV marginally better at 65\%.
