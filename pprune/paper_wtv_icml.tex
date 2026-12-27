@@ -578,6 +578,12 @@ the cache itself is compact, but it no longer covers a contiguous span
 of token positions; retained keys carry their original pre-eviction
 RoPE positions.
 
+A direct consequence is that the first generated token is guaranteed
+identical to the full model's output under greedy decoding:
+the eviction hook fires after each attention layer's computation during
+prefill, so the logits at position $T$ are computed from the full KV cache.
+The compressed cache only takes effect from the second generated token onward.
+
 The full prefill that precedes eviction brings an unexpected benefit:
 retained KV pairs carry representations computed under full-context
 attention over the \emph{entire} original sequence --- they have seen
@@ -736,20 +742,8 @@ however, conceal structural effects that distort how well compression quality ap
 \hypertarget{first-token-advantage}{%
 \subsection{7.1 Enrichment and the Short-Answer Advantage}\label{first-token-advantage}}
 
-All post-prefill methods perform a complete, uncompressed prefill before eviction.
-The retained KV pairs therefore carry representations formed under full-context attention ---
-each key and value encodes cross-token interactions that would be absent in a shorter prompt.
-Enrichment benefits both \(F_{\text{out}}\) and WTV: it is a genuine quality improvement,
-not an artifact of evaluation.
-
-A direct consequence is that the first generated token is guaranteed to be identical
-to the full model's output under greedy decoding.
-Cache eviction is implemented as a hook that fires after each attention layer's
-computation during prefill; by the time eviction occurs, the prefill logits at
-position $T$ have already been computed from the full KV cache.
-The compressed cache only takes effect from the second generated token onward.
-
-That enrichment drives the short-answer \(F_{\text{out}}\) advantage is confirmed by
+Enrichment (\S{}6.1) inflates \(F_{\text{out}}\) on short-answer tasks.
+That this drives the short-answer advantage is confirmed by
 comparing SnapKV to the recompute-over-gaps variant introduced in \S{}6.2
 (Table~\ref{tab:rog}): both use identical attention-score selection at
 the same retention budget; only the eviction point differs. The
