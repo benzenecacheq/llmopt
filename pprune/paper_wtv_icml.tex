@@ -578,18 +578,20 @@ the cache itself is compact, but it no longer covers a contiguous span
 of token positions; retained keys carry their original pre-eviction
 RoPE positions.
 
-The full prefill that precedes eviction brings an unexpected benefit:
+The full prefill that precedes eviction means that
 retained KV pairs carry representations computed under full-context
 attention over the \emph{entire} original sequence --- they have seen
 tokens that are immediately evicted afterward. We call this property \emph{enrichment}
-throughout \S{}\S{}6--7. Naive prompt construction avoids gaps by building a
-shorter input before prefill, but it loses enrichment: those tokens
-have never attended to the evicted content.
+throughout \S{}\S{}6--7. 
 The same mechanism also guarantees that the first generated token is identical
 to the full model's output under greedy decoding: the eviction hook fires
 after each attention layer's computation during prefill, so the logits at
 position $T$ are computed from the full KV cache; the compressed cache
 takes effect from the second token onward.
+
+Naive prompt construction avoids gaps by building a
+shorter input before prefill, but it loses enrichment: those tokens
+have never attended to the evicted content.
 
 
 \hypertarget{empirical-evidence}{%
@@ -661,6 +663,72 @@ Each is evaluated under two presentations:
 \textbf{Gapless} (compact prompt, no enrichment) and
 \textbf{Evicted} (full prefill then post-prefill eviction, keys at original RoPE
 positions --- the SnapKV mechanism).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \pgfmathsetmacro{\W}{5.0}
+  \pgfmathsetmacro{\H}{0.30}
+  \pgfmathsetmacro{\VS}{0.70}
+  \definecolor{retcol}{RGB}{31,90,161}
+  \definecolor{evtcol}{RGB}{218,218,218}
+  % block\_end (row 4)
+  \fill[evtcol] (0,{4*\VS-\H/2}) rectangle ({\W*0.35},{4*\VS+\H/2});
+  \fill[retcol] ({\W*0.35},{4*\VS-\H/2}) rectangle (\W,{4*\VS+\H/2});
+  % streaming\_approx (row 3)
+  \fill[retcol] (0,{3*\VS-\H/2}) rectangle ({\W*0.03},{3*\VS+\H/2});
+  \fill[evtcol] ({\W*0.03},{3*\VS-\H/2}) rectangle ({\W*0.38},{3*\VS+\H/2});
+  \fill[retcol] ({\W*0.38},{3*\VS-\H/2}) rectangle (\W,{3*\VS+\H/2});
+  % block\_mid (row 2)
+  \fill[evtcol] (0,{2*\VS-\H/2}) rectangle ({\W*0.175},{2*\VS+\H/2});
+  \fill[retcol] ({\W*0.175},{2*\VS-\H/2}) rectangle ({\W*0.825},{2*\VS+\H/2});
+  \fill[evtcol] ({\W*0.825},{2*\VS-\H/2}) rectangle (\W,{2*\VS+\H/2});
+  % clustered4 (row 1)
+  \fill[evtcol] (0,{1*\VS-\H/2}) rectangle ({\W*0.07},{1*\VS+\H/2});
+  \fill[evtcol] ({\W*0.2325},{1*\VS-\H/2}) rectangle ({\W*0.3025},{1*\VS+\H/2});
+  \fill[evtcol] ({\W*0.465},{1*\VS-\H/2}) rectangle ({\W*0.535},{1*\VS+\H/2});
+  \fill[evtcol] ({\W*0.6975},{1*\VS-\H/2}) rectangle ({\W*0.7675},{1*\VS+\H/2});
+  \fill[evtcol] ({\W*0.93},{1*\VS-\H/2}) rectangle (\W,{1*\VS+\H/2});
+  \fill[retcol] ({\W*0.07},{1*\VS-\H/2}) rectangle ({\W*0.2325},{1*\VS+\H/2});
+  \fill[retcol] ({\W*0.3025},{1*\VS-\H/2}) rectangle ({\W*0.465},{1*\VS+\H/2});
+  \fill[retcol] ({\W*0.535},{1*\VS-\H/2}) rectangle ({\W*0.6975},{1*\VS+\H/2});
+  \fill[retcol] ({\W*0.7675},{1*\VS-\H/2}) rectangle ({\W*0.93},{1*\VS+\H/2});
+  % scattered (row 0)
+  \fill[evtcol] (0,{-\H/2}) rectangle (\W,{\H/2});
+  \pgfmathsetmacro{\NS}{30}
+  \pgfmathsetmacro{\period}{\W/\NS}
+  \pgfmathsetmacro{\sw}{\period*0.65}
+  \foreach \i in {0,...,29} {
+    \pgfmathsetmacro{\xs}{\i*\period}
+    \fill[retcol] ({\xs},{-\H/2}) rectangle ({\xs+\sw},{\H/2});
+  }
+  % borders
+  \foreach \row in {0,1,2,3,4} {
+    \draw[black!30, line width=0.3pt] (0,{\row*\VS-\H/2}) rectangle (\W,{\row*\VS+\H/2});
+  }
+  % row labels
+  \node[anchor=east, font=\fontsize{6}{7}\selectfont, inner sep=2pt] at (-0.15,{4*\VS}) {\texttt{block\_end}};
+  \node[anchor=east, font=\fontsize{6}{7}\selectfont, inner sep=2pt] at (-0.15,{3*\VS}) {\texttt{streaming\_approx}};
+  \node[anchor=east, font=\fontsize{6}{7}\selectfont, inner sep=2pt] at (-0.15,{2*\VS}) {\texttt{block\_mid}};
+  \node[anchor=east, font=\fontsize{6}{7}\selectfont, inner sep=2pt] at (-0.15,{1*\VS}) {\texttt{clustered4}};
+  \node[anchor=east, font=\fontsize{6}{7}\selectfont, inner sep=2pt] at (-0.15,0) {\texttt{scattered}};
+  % gap-count annotations
+  \node[anchor=west, font=\fontsize{5}{6}\selectfont, text=black!55, inner sep=2pt] at ({\W+0.1},{4*\VS}) {1 (prefix)};
+  \node[anchor=west, font=\fontsize{5}{6}\selectfont, text=black!55, inner sep=2pt] at ({\W+0.1},{3*\VS}) {1 (middle)};
+  \node[anchor=west, font=\fontsize{5}{6}\selectfont, text=black!55, inner sep=2pt] at ({\W+0.1},{2*\VS}) {2};
+  \node[anchor=west, font=\fontsize{5}{6}\selectfont, text=black!55, inner sep=2pt] at ({\W+0.1},{1*\VS}) {${\sim}5$};
+  \node[anchor=west, font=\fontsize{5}{6}\selectfont, text=black!55, inner sep=2pt] at ({\W+0.1},0) {${\sim}1400$};
+  % legend
+  \fill[retcol] ({\W*0.25},{-0.48}) rectangle ({\W*0.25+0.32},{-0.26});
+  \node[anchor=west, font=\fontsize{6}{7}\selectfont] at ({\W*0.25+0.38},{-0.37}) {retained};
+  \fill[evtcol] ({\W*0.60},{-0.48}) rectangle ({\W*0.60+0.32},{-0.26});
+  \draw[black!30, line width=0.3pt] ({\W*0.60},{-0.48}) rectangle ({\W*0.60+0.32},{-0.26});
+  \node[anchor=west, font=\fontsize{6}{7}\selectfont] at ({\W*0.60+0.38},{-0.37}) {evicted};
+\end{tikzpicture}
+\caption{Gap geometries ($r{=}0.65$). Blue\,=\,retained; gray\,=\,evicted.
+\texttt{streaming\_approx} sink region exaggerated for visibility.}
+\label{fig:gap-geometries}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -2156,94 +2224,6 @@ Task & Naive & Streaming & SnapKV & Pyr & Random\\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\clearpage
-\section{Appendix D: Gap Geometry Schematic}\label{appendix-gap-geometries}
-
-Here is a graphical representation of the gap geometries used in (Table~\ref{tab:t2}).  
-Each bar represents the token sequence at the token sequence at $r = 0.65$ retention.
-For \texttt{streaming\_approx}, the 4-token sink region at the head is exaggerated 
-for visibility.
-
-\begin{center}
-\begin{tikzpicture}
-  % Layout constants (all in cm)
-  \pgfmathsetmacro{\W}{11.0}   % bar width
-  \pgfmathsetmacro{\H}{0.42}   % bar height
-  \pgfmathsetmacro{\VS}{1.0}   % vertical spacing between row centres
-
-  % Colours
-  \definecolor{retcol}{RGB}{31,90,161}
-  \definecolor{evtcol}{RGB}{218,218,218}
-
-  % -- block\_end (row 4): evicted [0,35%], retained [35%,100%] ---------------
-  \fill[evtcol] (0,{4*\VS-\H/2}) rectangle ({\W*0.35},{4*\VS+\H/2});
-  \fill[retcol] ({\W*0.35},{4*\VS-\H/2}) rectangle (\W,{4*\VS+\H/2});
-
-  % -- streaming\_approx (row 3): sinks [0,3%] + evicted [3%,38%] + tail [38%,100%] --
-  % (sink width exaggerated from actual <0.1% for visibility)
-  \fill[retcol] (0,{3*\VS-\H/2}) rectangle ({\W*0.03},{3*\VS+\H/2});
-  \fill[evtcol] ({\W*0.03},{3*\VS-\H/2}) rectangle ({\W*0.38},{3*\VS+\H/2});
-  \fill[retcol] ({\W*0.38},{3*\VS-\H/2}) rectangle (\W,{3*\VS+\H/2});
-
-  % -- block\_mid (row 2): evicted [0,17.5%], retained [17.5%,82.5%], evicted [82.5%,100%] --
-  \fill[evtcol] (0,{2*\VS-\H/2}) rectangle ({\W*0.175},{2*\VS+\H/2});
-  \fill[retcol] ({\W*0.175},{2*\VS-\H/2}) rectangle ({\W*0.825},{2*\VS+\H/2});
-  \fill[evtcol] ({\W*0.825},{2*\VS-\H/2}) rectangle (\W,{2*\VS+\H/2});
-
-  % -- clustered4 (row 1): 4 blocks $\times$ 16.25%, 5 gaps $\times$ 7% --------------------
-  % Evicted segments
-  \fill[evtcol] (0,{1*\VS-\H/2}) rectangle ({\W*0.07},{1*\VS+\H/2});
-  \fill[evtcol] ({\W*0.2325},{1*\VS-\H/2}) rectangle ({\W*0.3025},{1*\VS+\H/2});
-  \fill[evtcol] ({\W*0.465},{1*\VS-\H/2}) rectangle ({\W*0.535},{1*\VS+\H/2});
-  \fill[evtcol] ({\W*0.6975},{1*\VS-\H/2}) rectangle ({\W*0.7675},{1*\VS+\H/2});
-  \fill[evtcol] ({\W*0.93},{1*\VS-\H/2}) rectangle (\W,{1*\VS+\H/2});
-  % Retained segments
-  \fill[retcol] ({\W*0.07},{1*\VS-\H/2}) rectangle ({\W*0.2325},{1*\VS+\H/2});
-  \fill[retcol] ({\W*0.3025},{1*\VS-\H/2}) rectangle ({\W*0.465},{1*\VS+\H/2});
-  \fill[retcol] ({\W*0.535},{1*\VS-\H/2}) rectangle ({\W*0.6975},{1*\VS+\H/2});
-  \fill[retcol] ({\W*0.7675},{1*\VS-\H/2}) rectangle ({\W*0.93},{1*\VS+\H/2});
-
-  % -- scattered (row 0): dense comb schematic at 65% duty cycle --------------
-  \fill[evtcol] (0,{-\H/2}) rectangle (\W,{\H/2});
-  \pgfmathsetmacro{\NS}{55}
-  \pgfmathsetmacro{\period}{\W/\NS}
-  \pgfmathsetmacro{\sw}{\period*0.65}
-  \foreach \i in {0,...,54} {
-    \pgfmathsetmacro{\xs}{\i*\period}
-    \fill[retcol] ({\xs},{-\H/2}) rectangle ({\xs+\sw},{\H/2});
-  }
-
-  % -- borders ----------------------------------------------------------------
-  \foreach \row in {0,1,2,3,4} {
-    \draw[black!30, line width=0.3pt] (0,{\row*\VS-\H/2}) rectangle (\W,{\row*\VS+\H/2});
-  }
-
-  % -- row labels -------------------------------------------------------------
-  \node[anchor=east, font=\small, inner sep=2pt] at (-0.2,{4*\VS}) {\texttt{block\_end}};
-  \node[anchor=east, font=\small, inner sep=2pt] at (-0.2,{3*\VS}) {\texttt{streaming\_approx}};
-  \node[anchor=east, font=\small, inner sep=2pt] at (-0.2,{2*\VS}) {\texttt{block\_mid}};
-  \node[anchor=east, font=\small, inner sep=2pt] at (-0.2,{1*\VS}) {\texttt{clustered4}};
-  \node[anchor=east, font=\small, inner sep=2pt] at (-0.2,0) {\texttt{scattered}};
-
-  % -- gap-count annotations --------------------------------------------------
-  \node[anchor=west, font=\scriptsize, text=black!55, inner sep=2pt] at ({\W+0.15},{4*\VS}) {1 gap (prefix)};
-  \node[anchor=west, font=\scriptsize, text=black!55, inner sep=2pt] at ({\W+0.15},{3*\VS}) {1 gap (middle)};
-  \node[anchor=west, font=\scriptsize, text=black!55, inner sep=2pt] at ({\W+0.15},{2*\VS}) {2 gaps};
-  \node[anchor=west, font=\scriptsize, text=black!55, inner sep=2pt] at ({\W+0.15},{1*\VS}) {$\sim$5 gaps};
-  \node[anchor=west, font=\scriptsize, text=black!55, inner sep=2pt] at ({\W+0.15},0) {$\sim$1400 gaps};
-
-  % -- legend -----------------------------------------------------------------
-  \fill[retcol] ({\W*0.28},{-0.78}) rectangle ({\W*0.28+0.45},{-0.52});
-  \node[anchor=west, font=\small] at ({\W*0.28+0.55},{-0.65}) {retained};
-  \fill[evtcol] ({\W*0.58},{-0.78}) rectangle ({\W*0.58+0.45},{-0.52});
-  \draw[black!30, line width=0.3pt] ({\W*0.58},{-0.78}) rectangle ({\W*0.58+0.45},{-0.52});
-  \node[anchor=west, font=\small] at ({\W*0.58+0.55},{-0.65}) {evicted};
-
-\end{tikzpicture}
-\captionof{figure}{Blue = retained; gray = evicted.}
-\label{fig:gap-geometries}
-\end{center}
 
 \end{document}
 
