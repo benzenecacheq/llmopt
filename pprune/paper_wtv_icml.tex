@@ -536,8 +536,7 @@ Random     & 0.156 & 0.120 & 0.088 & 0.354 & 0.265\\
 \smallskip\par{\footnotesize\textbf{Bold} = best value per column.}
 \end{table}
 
-Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness
-(per-task breakdowns appear in Appendix~B).
+Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness.
 The method rankings largely mirror those of \S{}5.1: scattered-selection methods
 (SnapKV, PyramidKV) lead at every rate; Streaming, Random, and Naive trail.
 The one notable discordance with \(F_{\text{out}}\) concerns Random eviction.
@@ -546,17 +545,19 @@ in WTV, Random is more faithful than Streaming at every rate on both models
 (0.061 vs.\ 0.085 at 65\% Llama).
 \S{}6 identifies the reason.
 
-Among scattered-selection methods, SnapKV leads at most base-model
-configurations, with PyramidKV marginally better at 65\%.
-At 35\% retention, SnapKV and PyramidKV are identical on all 16 tasks for both models
-(Tables~B1c, B2c) --- PyramidKV's per-layer budget gradient collapses to uniform when
-the average per-layer allocation falls to or below the \texttt{window\_size} floor.
+SnapKV leads at most base-model configurations, with PyramidKV marginally better at 65\%.
+At 35\% retention, SnapKV and PyramidKV are identical 
+because PyramidKV's per-layer budget collapses when
+the allocation falls below the \texttt{window\_size} floor.
 At instruct budgets, SnapKV continues to lead; Streaming narrows relative to Naive
-as budget tightens, suggesting block eviction degrades more gracefully than truncation
+as budget tightens suggesting block eviction degrades more gracefully than truncation
 at extreme compression.
+
 The per-task breakdown (Appendix~B) shows the WTV advantage of selection methods
-is task-dependent, narrowing on summarization tasks where attention scoring lacks
-a clear retrieval target.
+is task-dependent. On summarization tasks there is no specific query to drive
+attention-based selection, so SnapKV and PyramidKV score closer to Streaming and Naive;
+on retrieval and classification tasks, where attention concentrates on query-relevant
+tokens, the gap widens considerably.
 
 
 \hypertarget{eviction-geometry-and-faithfulness}{%
