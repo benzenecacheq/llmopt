@@ -225,7 +225,7 @@ the wrong criterion for evaluating compression.
 \textbf{Benchmark and models.}
 LongBench v1, 16 English tasks, 100 examples per task.
 Base: Llama-3.1-8B {[}Dubey et al., 2024{]} and Mistral-7B-v0.3 {[}Jiang et al., 2023{]} (fp16) at retention rates 35\%, 50\%, 65\%.
-Instruct: Llama-3.1-8B-Instruct and Mistral-7B-Instruct-v0.3 (fp16) at token budgets $b$=256 and $b$=1024. Per-task breakdowns in Appendices~A--C.
+Instruct: Llama-3.1-8B-Instruct and Mistral-7B-Instruct-v0.3 (fp16) at token budgets $b$=256 and $b$=1024.
 
 \textbf{Methods.}
 All KV-cache eviction methods use \texttt{kvpress} v0.5.4 and perform a full prefill before eviction (\texttt{window\_size=128}). We evaluate five compressed configurations against a full-context baseline:
@@ -301,10 +301,9 @@ match Full (23.6) at 65\%, and drop by at most 0.6 points at 35\%.
 On both models, SnapKV and PyramidKV cluster within one point of full-context
 performance across all retention rates; Naive separates from the rest only at extreme
 instruct budgets. 
-These results support the mistaken impression that even aggressive
+These results support the impression that even aggressive
 compression is essentially lossless.
-\S{}4 examines why these numbers can appear near-lossless even when
-compression substantially changes what the model produces.
+In the next sectino we discuss why this is misleading.
 
 \hypertarget{faithfulness-metrics}{%
 \section{4. Faithfulness Metrics}\label{faithfulness-metrics}}
@@ -346,13 +345,17 @@ Four distinct failure modes follow {[}see also Ai et al., 2026{]}.
 
   If the full-context model produces a wrong answer, a compressed model
   that faithfully reproduces that same wrong answer scores 0. A
-  compression method should not be penalized for being a good
+  compression method should not be penalized for producing a good
   approximation.
 
 \item
   \textbf{Low full-model accuracy amplifies these problems.}
-  Base models score roughly 25\% on LongBench; instruction-tuned variants reach 33\%.
-  On the remaining 67--75\% of outputs, GT is blind to whether compression changed behavior at all.
+  In our tests, base models score roughly 25\% on LongBench; instruction-tuned variants 
+  reach 33\%.
+  The papers that introduced PyramidKV and SnapKV {[}Cai et al., 2024; Li et al., 2024{]}
+  reported 41-43\%.
+  On the remaining outputs --- which represent the majority of the tests ---
+  GT is blind to whether compression changed behavior at all.
 
 \end{itemize}
 
@@ -371,19 +374,15 @@ F_{\text{out}} = \frac{1}{N} \sum_{i=1}^{N}
 
 Both outputs are generated with greedy decoding. F1 is computed after
 lowercasing, removing articles, and stripping punctuation --- the same
-normalization LongBench uses for extractive QA. Because no reference is
-involved, faithful errors are not penalized, accidental correctness is
-not rewarded, and partial overlap receives partial credit.
-
-These limitations motivate a complementary metric at the distribution
-level; \S{}4.3 introduces one.
-
+normalization LongBench uses for extractive QA. 
+Because no third-party reference is involved, \(all\) answers are scored, so
+faithful answers that don't match the reference are credited and answers that
+coincidentally match the reference but fail to match the baseline are penalized.
 
 \hypertarget{kl-faithfulness}{%
 \subsection{4.3 WTV Faithfulness}\label{wtv-faithfulness}}
 
-\(F_{\text{out}}\) measures surface overlap but cannot detect distributional
-divergence. \textbf{WTV Faithfulness} (\(F_{\text{WTV}}\)) compares next-token
+\textbf{WTV Faithfulness} (\(F_{\text{WTV}}\)) compares next-token
 distributions directly on a shared sequence: the full model generates
 \(y^* = (y^*_1,\ldots,y^*_L)\), then both it and each compressed model are
 teacher-forced on \(y^*\), yielding per-step distributions \(P_{\text{full},t}\)
@@ -421,10 +420,11 @@ weighting focuses the metric on high-uncertainty steps. KL is poorly calibrated 
 at near-deterministic steps the dominant token inflates KL even when the choice is nearly
 forced; its unboundedness means a single spike from positional displacement can dominate the
 per-example mean. TV's \([0,1]\) bound prevents this.
+
 We use word-level F1 for \(F_{\text{out}}\) because it requires no external reference,
 reuses LongBench's scoring function, and is human-readable.
-Together, \(F_{\text{WTV}}\) measures distributional faithfulness at every step while
-\(F_{\text{out}}\) provides a behavioral reference point.
+The two methods are complementary; \(F_{\text{WTV}}\) measures distributional 
+faithfulness at every step while \(F_{\text{out}}\) provides a behavioral reference point.
 
 \hypertarget{faithfulness-results}{%
 \section{5. Faithfulness Results}\label{faithfulness-results}}
@@ -436,7 +436,7 @@ Results}\label{output-faithfulness-results}}
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{out}}\), Llama-3.1-8B (higher is better; Appendix~C)}
+\caption{Mean \(F_{\text{out}}\), Llama-3.1-8B (higher is better)}
 \label{tab:t4}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -456,7 +456,7 @@ Random     & 49.9 & 55.3 & 61.1 & 58.0 & 67.7\\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{out}}\), Mistral-7B-v0.3 (higher is better; Appendix~C)}
+\caption{Mean \(F_{\text{out}}\), Mistral-7B-v0.3 (higher is better)}
 \label{tab:t4-mistral}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -471,27 +471,26 @@ Pyr        & \textbf{74.1} & 68.8 & 83.5 & 63.0 & 74.9\\
 Random     & 52.0 & 57.1 & 64.0 & 48.2 & 57.9\\
 \bottomrule
 \end{tabular}
-\smallskip\par{\footnotesize\textbf{Bold} = best per column. Base = retention rate; Instruct = token budget.}
+\smallskip\par{\footnotesize\textbf{Bold} = best per column.}
 \end{table}
 
 Tables~\ref{tab:t4} and~\ref{tab:t4-mistral} show the output faithfulness results and
-here we get a clearer picture of the true cost of compression.  
+here we get a clearer picture of the true cost of compression  
+(per-task breakdowns appear in Appendix C).
 At 35\% retention on Llama --- the setting where GT showed essentially no degradation ---
 even the best selection methods (SnapKV 66.8\%, PyramidKV 66.9\%) diverge from the full
-model on a third of output words. At 50\% the gap is 27 points (SnapKV 73.2\%); at
-65\%, 21 points (SnapKV 78.5\%). The compression cost GT evaluation was hiding is
+model on a third of output words. At 50\% the gap is 27 points and at
+65\% it's 21 points. The compression cost GT evaluation was hiding is
 between 20 and 33 percentage points. On Mistral the pattern is similar: a 26-point gap
-at 35\% (SnapKV 74.0\%), narrowing to 16 points at 65\% (SnapKV 83.7\%).
+at 35\% narrowing to 16 points at 65\%.
 
 The instruct model at budget~=~256 scores look better at first glance (SnapKV: Llama
 72\%, Mistral 64\%), but these numbers are substantially inflated because instruct
-model responses are much shorter on average, so the compressed model nearly always
-reproduces the full model's words regardless of positional fidelity (\S{}7.1).
+model responses are much shorter on average, and due to enrichment (discussed in \S{}7.1)
+the compressed model nearly always reproduces the full model's words.
 On long-form tasks (summarization, NarrativeQA), where compression would actually
-reduce generation time, SnapKV at $b$=256 scores only 56\% --- worse than
-the same method at 35\% retention on the base model (66.8\%).
-At $b$=1024 the long-form score recovers to 67.5\%, roughly matching the base model
-at 35\%, while short-answer tasks score 86.7\%.
+reduce generation time, SnapKV at $b$=256 scores only 56\%, while short-answer tasks score 77\%.
+At $b$=1024 the long-form score recovers to 67.5\%, while short-answer tasks score 86.7\%.
 
 \hypertarget{kl-faithfulness-main-results}{%
 \subsection{5.2 WTV Faithfulness: Main Results}\label{wtv-faithfulness-main-results}}
@@ -499,7 +498,7 @@ at 35\%, while short-answer tasks score 86.7\%.
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{WTV}}\), Llama-3.1-8B (lower is better; Appendix~B)}
+\caption{Mean \(F_{\text{WTV}}\), Llama-3.1-8B (lower is better)}
 \label{tab:t3}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -519,7 +518,7 @@ Random     & 0.107 & 0.082 & 0.061 & 0.275 & 0.191\\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Mean \(F_{\text{WTV}}\), Mistral-7B-v0.3 (lower is better; Appendix~B)}
+\caption{Mean \(F_{\text{WTV}}\), Mistral-7B-v0.3 (lower is better)}
 \label{tab:t3-mistral}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -534,10 +533,12 @@ Pyr        & \textbf{0.065} & 0.074 & 0.028 & 0.259 & 0.159\\
 Random     & 0.156 & 0.120 & 0.088 & 0.354 & 0.265\\
 \bottomrule
 \end{tabular}
-\smallskip\par{\footnotesize\textbf{Bold} = best value per column. Base = retention rate; Instruct = token budget.}
+\smallskip\par{\footnotesize\textbf{Bold} = best value per column.}
 \end{table}
 
-Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness.  The finding here is more striking.
+Tables~\ref{tab:t3} and~\ref{tab:t3-mistral} show mean WTV faithfulness
+(per-task breakdowns appear in Appendix B).
+The finding here is more striking.
 The scattered-selection methods (SnapKV, PyramidKV) are substantially more faithful than
 block eviction (Streaming), truncation (Naive), and random eviction
 at every rate. Among scattered-selection methods, SnapKV leads at most base-model
@@ -624,7 +625,7 @@ Mean        & 0.138 & 0.187 & \textbf{0.028} & 0.120\\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize ROG = recompute-over-gaps; Sel = SnapKV-Select. All three SnapKV variants use identical token selection; only the mechanism varies.
+\footnotesize ROG = recompute-over-gaps; Sel = SnapKV-Select.
 \end{table}
 
 Post-prefill eviction (mean 0.028) is substantially more faithful than all
