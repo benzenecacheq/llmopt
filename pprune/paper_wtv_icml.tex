@@ -788,7 +788,10 @@ comes from selection quality, not structure.
 
 SnapKV and PyramidKV lead \(F_{\text{out}}\) across all retention rates
 (Tables~\ref{tab:t4} and~\ref{tab:t4-mistral}), and they also lead WTV. The aggregate numbers,
-however, conceal structural effects that distort how well compression quality appears to generalize.
+however, conceal structural effects that may not generalize across deployment environments.
+Each subsection below identifies a condition --- task mix, output length, and answer
+type --- where production use can expose a faithfulness gap larger than the benchmark
+aggregate suggests.
 
 \hypertarget{first-token-advantage}{%
 \subsection{7.1 Enrichment and the Short-Answer Advantage}\label{first-token-advantage}}
