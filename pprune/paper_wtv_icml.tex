@@ -749,7 +749,7 @@ Table~\ref{tab:t2} reveals several non-obvious patterns across the five geometri
   \textbf{Block\_end geometry: attention sink loss.} A single large
   prefix gap causes severe damage: enriched (0.544) is 3.6$\times$ worse than
   unenriched (0.149). Transformers concentrate disproportionate attention
-  on initial positions as structural anchors {[}Xiao et al., 2023{]};
+  on initial positions as structural anchors {[}Xiao et al., 2023{]} and
   block\_end eviction removes them entirely, leaving the first cache
   entry deep in the sequence where it cannot serve as a sink. The result
   is destabilized attention during decode, visible in degenerate outputs
@@ -771,10 +771,6 @@ Table~\ref{tab:t2} reveals several non-obvious patterns across the five geometri
   Enriched (0.138) substantially outperforms unenriched (0.519): enriched keys carry
   information about evicted context that compact-prompt construction cannot replicate.
 \end{itemize}
-
-The synthetic analysis isolates mechanism; task-level WTV variance in \S{}3 and \S{}5
-reflects how well each geometry aligns with where relevant content actually
-appears in a given task, which the content-blind synthetic cannot predict.
 
 These results explain two patterns in \S{}5.2.
 Streaming and Naive share a structurally similar geometry (sink tokens + recency tail,
