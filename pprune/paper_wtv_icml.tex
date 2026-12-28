@@ -748,15 +748,11 @@ Table~\ref{tab:t2} reveals several non-obvious patterns across the five geometri
 \item
   \textbf{Block\_end geometry: attention sink loss.} A single large
   prefix gap causes severe damage: enriched (0.544) is 3.6$\times$ worse than
-  unenriched (0.149). The comparison with streaming\_approx below
-  (${\sim}35\%$ eviction, but sink tokens retained, enriched WTV 0.081)
-  isolates the cause: it is not the amount evicted but whether the
-  attention sink tokens at positions 0--3 are removed.
-  Transformers concentrate disproportionate attention on these initial
-  positions as structural anchors {[}Xiao et al., 2023{]}; block\_end
-  eviction removes them entirely, leaving the first cache entry deep in
-  the sequence where it cannot serve as a sink. The result is
-  destabilized attention during decode, visible in degenerate outputs
+  unenriched (0.149). Transformers concentrate disproportionate attention
+  on initial positions as structural anchors {[}Xiao et al., 2023{]};
+  block\_end eviction removes them entirely, leaving the first cache
+  entry deep in the sequence where it cannot serve as a sink. The result
+  is destabilized attention during decode, visible in degenerate outputs
   such as repetitive loops.
 \item
   \textbf{Streaming\_approx geometry: gap position determines outcome.}
