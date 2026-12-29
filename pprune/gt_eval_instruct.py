@@ -208,6 +208,7 @@ def run_eval(
     max_examples: int,
     device: str,
     ystar_cache: Optional[dict] = None,
+    truncate: str = "middle",
 ):
     ckpt    = load_ckpt(ckpt_path)
     eos_ids = _eos_set(model, tokenizer)
@@ -243,7 +244,9 @@ def run_eval(
                 context=ex.get("context", "").replace("NEWLINE_CHAR", "\n"),
                 input=ex.get("input", "").replace("NEWLINE_CHAR", "\n"),
             )
-            full_ids = encode_prompt(tokenizer, prompt, instruct, max_seq_full=max_seq_full)
+            full_ids = encode_prompt(tokenizer, prompt, instruct,
+                                     max_seq_full=max_seq_full - max_new,
+                                     truncate=truncate)
 
             for method in needed:
                 t0 = time.perf_counter()
@@ -309,6 +312,9 @@ def parse_args():
                    help="SnapKV/PyramidKV observation window")
     p.add_argument("--instruct",    action="store_true",
                    help="Apply chat template (set for instruct models)")
+    p.add_argument("--truncate",    choices=["left", "middle"], default="middle",
+                   help="How over-long instruct prompts are cut (use a new --output "
+                        "directory when changing this; checkpoints are resumed)")
     p.add_argument("--tasks",       default=",".join(ENGLISH_TASKS))
     p.add_argument("--methods",
                    default="snapkv,snapkv_rot,pyramidkv,pyramidkv_rot,"
@@ -336,7 +342,7 @@ def main():
 
     print(f"Tasks    : {tasks}")
     print(f"Methods  : {methods}")
-    print(f"Budget   : {args.budget} tokens, window_size={args.window_size}, instruct={args.instruct}")
+    print(f"Budget   : {args.budget} tokens, window_size={args.window_size}, instruct={args.instruct}, truncate={args.truncate}")
     print(f"Checkpoint: {ckpt_path}")
 
     ystar_cache = None
@@ -360,6 +366,7 @@ def main():
                 budget=args.budget,
                 window_size=args.window_size,
                 instruct=args.instruct,
+                truncate=args.truncate,
                 data_dir=Path(args.data_dir),
                 ckpt_path=ckpt_path,
                 max_examples=args.n,

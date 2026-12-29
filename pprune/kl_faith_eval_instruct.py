@@ -109,34 +109,50 @@ def make_press(method: str, budget: int, T: int, window_size: int = 32):
         raise ValueError(f"Unknown method: {method}")
 
 
-def encode_prompt(tokenizer, prompt: str, instruct: bool, max_seq_full: int = None) -> torch.Tensor:
+def encode_prompt(tokenizer, prompt: str, instruct: bool, max_seq_full: int = None,
+                  truncate: str = "left") -> torch.Tensor:
     """Tokenize prompt, optionally wrapping in the chat template.
 
     When instruct=True and max_seq_full is given, the document content is
-    truncated *before* the template is applied so the header/footer tokens
-    are always present even for very long documents.  Left-truncation of the
-    fully-formatted sequence would silently drop the user-header tokens.
+    truncated *before* the template is applied, and the result, template
+    included, is at most max_seq_full tokens.  Pass the space left for the
+    prompt (context window minus max_new_tokens), so that generation does not
+    trim it again and cut off the header.
+
+    truncate="left"   keeps the end of the content (drops leading instructions)
+    truncate="middle" keeps the first and last halves of the content
     """
+    if truncate not in ("left", "middle"):
+        raise ValueError(f"Unknown truncate mode: {truncate}")
     if not instruct:
         return tokenizer.encode(prompt, add_special_tokens=True, return_tensors="pt")
 
-    if max_seq_full is not None:
-        overhead_ids = tokenizer.encode(
-            tokenizer.apply_chat_template(
-                [{"role": "user", "content": ""}],
-                tokenize=False, add_generation_prompt=True,
-            ),
-            add_special_tokens=False,
+    def _wrap(content: str) -> torch.Tensor:
+        text = tokenizer.apply_chat_template(
+            [{"role": "user", "content": content}],
+            tokenize=False, add_generation_prompt=True,
         )
-        max_content = max(1, max_seq_full - len(overhead_ids))
-        content_ids = tokenizer.encode(prompt, add_special_tokens=False)
-        if len(content_ids) > max_content:
-            content_ids = content_ids[-max_content:]
-            prompt = tokenizer.decode(content_ids, skip_special_tokens=True)
+        return tokenizer.encode(text, add_special_tokens=False, return_tensors="pt")
 
-    messages = [{"role": "user", "content": prompt}]
-    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    return tokenizer.encode(text, add_special_tokens=False, return_tensors="pt")
+    full = _wrap(prompt)
+    if max_seq_full is None or full.shape[1] <= max_seq_full:
+        return full
+
+    content_ids = tokenizer.encode(prompt, add_special_tokens=False)
+    keep = max_seq_full - _wrap("").shape[1]
+    while keep > 0:
+        if truncate == "left":
+            kept = content_ids[-keep:]
+        else:
+            head = keep // 2
+            kept = content_ids[:head] + content_ids[-(keep - head):]
+        out = _wrap(tokenizer.decode(kept, skip_special_tokens=True,
+                                     clean_up_tokenization_spaces=False))
+        # decode/re-encode can change the length slightly, so shrink until it fits
+        if out.shape[1] <= max_seq_full:
+            return out
+        keep -= out.shape[1] - max_seq_full
+    raise ValueError(f"max_seq_full={max_seq_full} is too small for the chat template")
 
 
 # ---------------------------------------------------------------------------
