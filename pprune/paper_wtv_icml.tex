@@ -976,40 +976,19 @@ as generated tokens accumulate in the cache.
 \label{fig:wtv-by-length}
 \end{figure*}
 
-The enrichment advantage concentrates on short outputs and dilutes as
-generated tokens accumulate in the KV cache.
-Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} resolve both metrics
-into ten equal-count decile bins spanning the full range of full-model output lengths
-($n \approx 160$ per bin), showing both 65\% and 35\% retention.
-On \(F_{\text{out}}\), selection matters for short outputs but not long ones:
-SnapKV and PyramidKV lead Random by 14--18 points at the shortest outputs
-(7 words: 89--92\% vs.\ 74\%), narrowing to under 5 points beyond 100 words
-and to under 2 points at 441 words.
+Figures~\ref{fig:fout-by-length} and~\ref{fig:wtv-by-length} show both metrics
+over ten equal-count bins of full-model output length. The advantage of
+attention-based selection is concentrated in short outputs. At 65\% retention,
+SnapKV and PyramidKV lead Random in \(F_{\text{out}}\) by 15--18 points near
+7 words but only 6--7 points near 450, and Random's WTV falls from about
+4$\times$ SnapKV's to 1.3$\times$. At 35\%, that WTV ratio falls from
+2.9$\times$ near 20 words to 1.2$\times$ near 450. The decode-time benefit of
+compression, meanwhile, grows with response length.
 
-The WTV panels show the complementary
-picture: SnapKV and PyramidKV achieve near-zero WTV on short outputs (enrichment
-in full effect).  Random eviction is 3--4$\times$ worse at the same lengths
-but narrows to $\sim$1.3$\times$ beyond 300 words.  
-The WTV increase with output length reflects progressive enrichment loss.
-
-SnapKV retains the most-attended tokens, capturing framing and main points; as generation
-deepens, subsequent tokens require more precise recall --- specific figures, structural
-details not in the top-attended set --- and the gap widens as the enriched but incomplete
-cache falls short.
-Naive, which never benefited from enrichment, is nearly flat across output lengths:
-this flatness isolates enrichment as the driver.
-The WTV drop in the final bin (${\approx}441$ words, ${\approx}600$ tokens) reflects
-teacher-forced dilution: all five methods drop 15--24\% including Naive, as the shared
-y\textsuperscript{*} context grows to dominate conditioning and pulls distributions together
-regardless of cache contents.
-
-
-A natural rationalization for \(F_{\text{out}}\) convergence at long outputs is that any
-compressed model will fail to reproduce exact wording as responses grow longer.
-WTV contradicts this: by teacher-forcing on the same y\textsuperscript{*}, it evaluates all
-methods on an identical response, so the near-identical WTV at ${\approx}500$ words under
-35\% retention confirms that convergence is driven by enrichment dilution, not wording
-randomness.
+WTV's growth with length is consistent with progressive loss of enrichment:
+Naive, which never had it, is nearly flat at 65\% retention. The drop in the
+final bin affects all five methods, including Naive (15--24\%), consistent with
+the shared y\textsuperscript{*} context diluting differences between caches.
 
 
 \hypertarget{selection-blind-spot}{%
